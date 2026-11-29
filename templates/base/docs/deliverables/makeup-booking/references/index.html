@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美业电商设计参考 · 18 个站</title>
+<style>
+  :root {
+    --paper: #f7f4ee;
+    --ink: #171512;
+    --muted: #7b746a;
+    --line: #ddd6c9;
+    --card: #fffdf9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 40px 90px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 26px 0 20px; border-bottom: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  }
+  header.top strong { color: var(--ink); font-weight: 600; }
+
+  .hero { padding: 64px 0 44px; display: grid; grid-template-columns: 1.35fr .65fr; gap: 56px; align-items: end; }
+  .hero h1 {
+    margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 500; font-size: clamp(34px, 4.6vw, 62px); line-height: 1.12; letter-spacing: -.02em;
+  }
+  .hero h1 em { font-style: italic; color: #a8492c; }
+  .hero p { margin: 20px 0 0; font-size: 14.5px; line-height: 1.85; color: #443d34; max-width: 40em; }
+  .hero .meta { font-size: 12px; line-height: 2; color: var(--muted); border-left: 2px solid var(--ink); padding-left: 18px; }
+  .hero .meta b { color: var(--ink); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 20px 0 8px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); align-items: center;
+  }
+  .toolbar span { margin-right: 6px; }
+  .toolbar a {
+    text-decoration: none; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; background: rgba(255,255,255,.5); transition: .15s;
+  }
+  .toolbar a:hover { border-color: var(--ink); color: var(--ink); }
+
+  .group { padding-top: 56px; }
+  .group-head { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 28px; }
+  .group-head .idx { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); letter-spacing: .12em; }
+  .group-head h2 { margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 26px; letter-spacing: .01em; }
+  .group-head p { margin: 0 0 0 auto; font-size: 12.5px; color: var(--muted); text-align: right; max-width: 46%; line-height: 1.7; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 22px; }
+
+  .card { text-decoration: none; display: flex; flex-direction: column; }
+  .thumb {
+    position: relative; border-radius: 8px; overflow: hidden; background: #e9e3d8;
+    border: 1px solid rgba(0,0,0,.06); box-shadow: 0 18px 34px -26px rgba(40,28,18,.5);
+  }
+  .thumb img { display: block; width: 100%; aspect-ratio: 390 / 760; object-fit: cover; object-position: top center; transition: transform .45s ease; }
+  .card:hover .thumb img { transform: scale(1.025); }
+  .badge {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    background: #171512; color: #f7f4ee; font-size: 10px; letter-spacing: .12em;
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .cbody { padding: 14px 2px 0; }
+  .cbody h3 { margin: 0; font-size: 15px; letter-spacing: .02em; }
+  .cbody h3 span { display: block; margin-top: 4px; font-weight: 400; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+  .tags { margin: 8px 0 8px; font-size: 11px; color: #8b8377; letter-spacing: .02em; }
+  .note { margin: 0; font-size: 12.5px; line-height: 1.75; color: #4b443a; }
+  .note b { color: var(--ink); font-weight: 600; }
+
+  .sources { margin-top: 76px; border-top: 1px solid var(--line); padding-top: 40px; }
+  .sources h2 { margin: 0 0 8px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 26px; }
+  .sources > p { margin: 0 0 26px; font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .slist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .slist a {
+    display: flex; justify-content: space-between; gap: 16px; text-decoration: none;
+    padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+  }
+  .slist a:hover strong { text-decoration: underline; }
+  .slist span { color: var(--muted); font-size: 12px; text-align: right; }
+
+  footer { margin-top: 46px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 780px) {
+    .wrap { padding: 0 20px 64px; }
+    .hero { grid-template-columns: 1fr; gap: 26px; padding: 42px 0 30px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; }
+    .group-head { flex-wrap: wrap; gap: 6px 12px; }
+    .group-head p { margin-left: 0; max-width: 100%; text-align: left; }
+    .slist { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 430px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <strong>Beauty &amp; Commerce · Reference Library</strong>
+    <span>18 sites · mobile 390px</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>先看设计，<br>再谈<em>功能</em>。</h1>
+      <p>
+        下面 18 个都是真实在跑的电商 / 美业站点，按风格分成四组。
+        截图统一取手机 390px 视口，因为最后落在小程序里。
+        不用管它们卖什么、有没有预约，只看版式、字体、配色和节奏。
+      </p>
+    </div>
+    <div class="meta">
+      <b>怎么用：</b>点标题进站，手机上看更准。
+      <br><b>忽略：</b>黑五促销条和弹窗，看骨架。
+      <br><b>标记：</b>★ 是我认为最适合个人化妆师的 6 个。
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <span>直接跳到：</span>
+    <a href="#quiet">01 极简高级</a>
+    <a href="#editorial">02 编辑时装</a>
+    <a href="#soft">03 柔和生活</a>
+    <a href="#bold">04 大胆图形</a>
+    <a href="#sources">灵感站</a>
+  </div>
+
+  <!-- 01 -->
+  <section class="group" id="quiet">
+    <div class="group-head">
+      <span class="idx">01</span>
+      <h2>极简高级</h2>
+      <p>低饱和、大留白、衬线或无衬线极致克制。适合客单高、作品少而精的个人工作室。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://www.meritbeauty.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/merit.jpg" alt="MERIT 官网手机端"></div>
+        <div class="cbody">
+          <h3>MERIT <span>meritbeauty.com</span></h3>
+          <p class="tags">雾蓝 · 衬线斜体 · 静物</p>
+          <p class="note"><b>偷什么：</b>整屏只有一个颜色和一件产品；标题只用两种字号；导航细到几乎看不见。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://westman-atelier.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/westman.jpg" alt="Westman Atelier 官网手机端"></div>
+        <div class="cbody">
+          <h3>Westman Atelier <span>westman-atelier.com</span></h3>
+          <p class="tags">奶油粉 · 黑 · 雕塑感</p>
+          <p class="note"><b>偷什么：</b>奶油底 + 纯黑按钮的对撞；产品当雕塑拍；字距拉开的全大写。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://fmillerskincare.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/fmiller.jpg" alt="F. Miller 官网手机端"></div>
+        <div class="cbody">
+          <h3>F. Miller <span>fmillerskincare.com</span></h3>
+          <p class="tags">深褐 · 玻璃 · 极小字</p>
+          <p class="note"><b>偷什么：</b>暗背景产品摄影 + 大量负空间；正文小到 11px 也高级，前提是行距够。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://crownaffair.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/crownaffair.jpg" alt="Crown Affair 官网手机端"></div>
+        <div class="cbody">
+          <h3>Crown Affair <span>crownaffair.com</span></h3>
+          <p class="tags">鼠尾草绿 · 居中 · 细线</p>
+          <p class="note"><b>偷什么：</b>低饱和单色贯穿全站；内容全部居中；用细线图标代替插画。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dieuxskin.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/dieux.jpg" alt="Dieux Skin 官网手机端"></div>
+        <div class="cbody">
+          <h3>Dieux <span>dieuxskin.com</span></h3>
+          <p class="tags">银器 · 奶油 · 蓝块</p>
+          <p class="note"><b>偷什么：</b>金属道具 + 一个高饱和蓝色块打断；衬线斜体只用在关键词。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="group" id="editorial">
+    <div class="group-head">
+      <span class="idx">02</span>
+      <h2>编辑时装</h2>
+      <p>大片、黑底、超大字号。适合写真、时尚、创意妆，作品本身就是最好的文案。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://markarian-nyc.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/markarian.jpg" alt="Markarian 官网手机端"></div>
+        <div class="cbody">
+          <h3>Markarian <span>markarian-nyc.com</span></h3>
+          <p class="tags">纯黑 · 红裙 · 细衬线</p>
+          <p class="note"><b>偷什么：</b>黑底人像 + 细衬线 logo；一屏只放一个模特、一句话、一个入口。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://daphnethelabel.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/daphne.jpg" alt="DAPHNE 官网手机端"></div>
+        <div class="cbody">
+          <h3>DAPHNE <span>daphnethelabel.com</span></h3>
+          <p class="tags">雾蓝 · 酒红 · 三字体</p>
+          <p class="note"><b>偷什么：</b>衬线 / 手写 / 无衬线三层混排，靠字体就把页面撑满，不需要图片。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://janetandjanet.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/janetjanet.jpg" alt="Janet&Janet 官网手机端"></div>
+        <div class="cbody">
+          <h3>JANET&amp;JANET <span>janetandjanet.com</span></h3>
+          <p class="tags">出血大字 · 街拍 · 裁切</p>
+          <p class="note"><b>偷什么：</b>把标题当图形，允许字被屏幕裁掉；照片不做圆角，直接满宽。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://loveseen.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/loveseen.jpg" alt="LoveSeen 官网手机端"></div>
+        <div class="cbody">
+          <h3>LoveSeen <span>loveseen.com</span></h3>
+          <p class="tags">脸部特写 · 极简 · 方框按钮</p>
+          <p class="note"><b>偷什么：</b>一张好照片顶十个模块；UI 全部退到边缘；按钮用细线方框，不用填充。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="group" id="soft">
+    <div class="group-head">
+      <span class="idx">03</span>
+      <h2>柔和生活</h2>
+      <p>暖肤色、圆角、亲和力。适合婚礼跟妆、日常妆、以女性客户为主的服务。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://itserly.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/erly.jpg" alt="ERLY 官网手机端"></div>
+        <div class="cbody">
+          <h3>ERLY <span>itserly.com</span></h3>
+          <p class="tags">暖肤色 · 橄榄绿 · 胶囊</p>
+          <p class="note"><b>偷什么：</b>整屏人像 + 一句利益点；橄榄绿只用在图标和小标签；圆角胶囊按钮。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://daydream1820.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/daydream.jpg" alt="Daydream 1820 官网手机端"></div>
+        <div class="cbody">
+          <h3>Daydream 1820 <span>daydream1820.com</span></h3>
+          <p class="tags">米色 · 方图 · 图注</p>
+          <p class="note"><b>偷什么：</b>图片带细边框、下面压一行手写体图注，像一本印刷品而不是网店。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://kosas.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/kosas.jpg" alt="Kosas 官网手机端"></div>
+        <div class="cbody">
+          <h3>Kosas <span>kosas.com</span></h3>
+          <p class="tags">柔绿灰 · 无衬线 · 直白</p>
+          <p class="note"><b>偷什么：</b>产品摆成一组静物；文案直说“干净、简单”；没有任何装饰线条。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://gisou.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/gisou.jpg" alt="Gisou 官网手机端"></div>
+        <div class="cbody">
+          <h3>Gisou <span>gisou.com</span></h3>
+          <p class="tags">蜂蜜琥珀 · 暖光 · 衬线</p>
+          <p class="note"><b>偷什么：</b>一个材质色（蜂蜜）贯穿全站；暖光产品图；衬线 logo 压住甜腻。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="group" id="bold">
+    <div class="group-head">
+      <span class="idx">04</span>
+      <h2>大胆图形</h2>
+      <p>高饱和、拼贴、Y2K。适合年轻客群、创意妆、写真，第一眼就要有记忆点。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://tower28beauty.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 推荐</span><img src="shots/tower28.jpg" alt="Tower 28 官网手机端"></div>
+        <div class="cbody">
+          <h3>Tower 28 <span>tower28beauty.com</span></h3>
+          <p class="tags">天蓝 · 橙红 · 拼贴</p>
+          <p class="note"><b>偷什么：</b>两个高饱和色对撞；大圆角；产品浮在色块上，像贴纸。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://madebymitchell.co.uk/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/madebymitchell.jpg" alt="Made by Mitchell 官网手机端"></div>
+        <div class="cbody">
+          <h3>Made by Mitchell <span>madebymitchell.co.uk</span></h3>
+          <p class="tags">荧光粉绿 · 液态金属 · Y2K</p>
+          <p class="note"><b>偷什么：</b>把“玩妆”做成视觉：液态金属、贴纸字、圆形品类入口。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://sikhahaircare.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/sikha.jpg" alt="Sikha 官网手机端"></div>
+        <div class="cbody">
+          <h3>Sikha <span>sikhahaircare.com</span></h3>
+          <p class="tags">荧光粉 · 钴蓝 · 空心字</p>
+          <p class="note"><b>偷什么：</b>上下两块强对比色直接分区；标题用实心 + 空心叠排，一屏一个主张。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://remedyskin.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/remedy.jpg" alt="Remedy 官网手机端"></div>
+        <div class="cbody">
+          <h3>Remedy <span>remedyskin.com</span></h3>
+          <p class="tags">黑白 · 90s 显示器 · 粗黑体</p>
+          <p class="note"><b>偷什么：</b>复古科技道具 + 极粗无衬线；用“实验室 / 检测报告”的语气讲专业。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://supergoop.com/" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/supergoop.jpg" alt="Supergoop 官网手机端"></div>
+        <div class="cbody">
+          <h3>Supergoop! <span>supergoop.com</span></h3>
+          <p class="tags">亮黄 · 钴蓝 · 手写</p>
+          <p class="note"><b>偷什么：</b>高饱和背景 + 手写 logo 的反差；大字报式排版，活泼但不乱。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <section class="sources" id="sources">
+    <h2>这几个站，够你自己继续挖</h2>
+    <p>都是策展型灵感库，按 Beauty / Ecommerce 分类筛，比在 Pinterest 上瞎翻准得多。部分需要科学上网，Mobbin 需要登录。</p>
+    <div class="slist">
+      <a href="https://www.lapa.ninja/category/beauty/" target="_blank" rel="noreferrer"><strong>Lapa Ninja · Beauty</strong><span>137 个美业落地页，更新最快</span></a>
+      <a href="https://land-book.com/websites/beauty" target="_blank" rel="noreferrer"><strong>Land-book · Beauty</strong><span>偏 SaaS 与品牌官网，质量稳定</span></a>
+      <a href="https://www.siteinspire.com/websites?categories=beauty" target="_blank" rel="noreferrer"><strong>SiteInspire · Beauty</strong><span>更偏编辑、艺术指导</span></a>
+      <a href="https://www.awwwards.com/websites/beauty/" target="_blank" rel="noreferrer"><strong>Awwwards · Beauty</strong><span>看动效和实验性交互</span></a>
+      <a href="https://godly.website/" target="_blank" rel="noreferrer"><strong>Godly</strong><span>高密度收录，偏先锋</span></a>
+      <a href="https://mobbin.com/" target="_blank" rel="noreferrer"><strong>Mobbin</strong><span>真实 App 截图，看完整流程</span></a>
+      <a href="https://recent.design/" target="_blank" rel="noreferrer"><strong>Recent</strong><span>按时间流看最新站点</span></a>
+      <a href="https://www.are.na/" target="_blank" rel="noreferrer"><strong>Are.na</strong><span>自己建块，长期收集</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <span>化妆师预约小程序 · 参考库</span>
+    <span>选中编号或站名，我按那个方向出高保真</span>
+  </footer>
+
+</div>
+</body>
+</html>
