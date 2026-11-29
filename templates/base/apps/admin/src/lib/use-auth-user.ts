@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { authControllerSignOut } from "@starter/api/generated";
 import { authStore } from "./auth";
 import { useMe } from "./me";
 import { queryClient } from "../query/client";
@@ -14,7 +15,14 @@ export const useAuthUser = () => {
 
   return {
     user: { name, email, roleLabel, avatarUrl: me?.avatarUrl ?? null },
-    onLogout: () => {
+    onLogout: async () => {
+      const refreshToken = authStore.getRefreshToken();
+      if (refreshToken) {
+        // 先撤销服务端 refresh token；失败也继续本地退出，避免卡住
+        await authControllerSignOut({ body: { refreshToken } }).catch(
+          () => undefined,
+        );
+      }
       authStore.clear();
       queryClient.clear();
       navigate({ to: "/login" });

@@ -124,6 +124,9 @@ export const authConfig = registerAs("auth", () => ({
   sessionAbsoluteTtl: process.env.AUTH_SESSION_ABSOLUTE_TTL ?? "7d",
   sessionIdleTtl: process.env.AUTH_SESSION_IDLE_TTL ?? "1d",
   sessionTouchInterval: process.env.AUTH_SESSION_TOUCH_INTERVAL ?? "1m",
+  /** 刷新令牌：单 token 有效期 / 整个 token 族的最长有效期 */
+  refreshTtl: process.env.AUTH_REFRESH_TTL ?? "30d",
+  refreshAbsoluteTtl: process.env.AUTH_REFRESH_ABSOLUTE_TTL ?? "90d",
   /** 登录失败锁定：同邮箱+IP 窗口内失败次数上限 */
   loginMaxAttempts: Number(process.env.AUTH_LOGIN_MAX_ATTEMPTS ?? 5),
   loginWindowSeconds: Number(process.env.AUTH_LOGIN_WINDOW_SECONDS ?? 300),

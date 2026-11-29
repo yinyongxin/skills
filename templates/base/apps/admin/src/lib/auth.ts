@@ -1,4 +1,5 @@
 const TOKEN_KEY = "starter.admin.token";
+const REFRESH_KEY = "starter.admin.refresh";
 const EMAIL_KEY = "starter.admin.email";
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
@@ -10,6 +11,13 @@ export const authStore = {
     storage()?.setItem(TOKEN_KEY, token);
   },
 
+  getRefreshToken: (): string | null =>
+    storage()?.getItem(REFRESH_KEY) ?? null,
+
+  setRefreshToken: (token: string) => {
+    storage()?.setItem(REFRESH_KEY, token);
+  },
+
   getEmail: (): string | null => storage()?.getItem(EMAIL_KEY) ?? null,
 
   setEmail: (email: string) => {
@@ -18,6 +26,7 @@ export const authStore = {
 
   clear: () => {
     storage()?.removeItem(TOKEN_KEY);
+    storage()?.removeItem(REFRESH_KEY);
     storage()?.removeItem(EMAIL_KEY);
   },
 

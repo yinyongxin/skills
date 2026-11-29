@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import {
   PasswordHasher,
+  RefreshTokenError,
   SessionService,
   TokenService,
 } from "@nestjs/authentication";
@@ -58,6 +59,34 @@ export class CredentialsService {
       actorLabel: email,
       result: "success",
     });
-    return { accessToken: issued.accessToken, tokenType: "Bearer" };
+    return {
+      accessToken: issued.accessToken,
+      refreshToken: issued.refreshToken,
+      tokenType: "Bearer",
+      expiresIn: issued.expiresIn,
+    };
+  }
+
+  /** 用 refresh token 换新的一对；重放 / 过期 / 已撤销统一 401 */
+  async refresh(refreshToken: string) {
+    try {
+      const pair = await this.tokens.refresh(refreshToken);
+      return {
+        accessToken: pair.accessToken,
+        refreshToken: pair.refreshToken,
+        tokenType: "Bearer",
+        expiresIn: pair.expiresIn,
+      };
+    } catch (error) {
+      if (error instanceof RefreshTokenError) {
+        throw new UnauthorizedException("登录已过期，请重新登录");
+      }
+      throw error;
+    }
+  }
+
+  /** 退出当前设备：撤销这个 refresh token 所在的族；无效 token 也按成功处理 */
+  async signOut(refreshToken: string): Promise<void> {
+    await this.tokens.revoke(refreshToken);
   }
 }

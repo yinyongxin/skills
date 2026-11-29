@@ -14,6 +14,8 @@ const GLOBAL_MODELS = new Set([
   "UserTenant",
   "UserSession",
   "UserAsset",
+  "RefreshToken",
+  "RefreshTokenFamily",
   "Permission",
   "PlatformAdmin",
   "Plan",

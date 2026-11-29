@@ -646,6 +646,83 @@
         ]
       }
     },
+    "/starter/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "用 refresh token 换新的 access token（公开）",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/starter/api/auth/sign-out": {
+      "post": {
+        "operationId": "AuthController_signOut",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "退出登录：撤销 refresh token（公开）",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/starter/api/t/{tenantId}/membership": {
       "get": {
         "operationId": "TenantController_membership",
@@ -4264,14 +4341,37 @@
             "type": "string",
             "description": "Bearer access token"
           },
+          "refreshToken": {
+            "type": "string",
+            "description": "单次使用的刷新令牌；用 /auth/refresh 换取新的一对"
+          },
           "tokenType": {
             "type": "string",
             "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "access token 剩余有效秒数",
+            "example": 900
           }
         },
         "required": [
           "accessToken",
-          "tokenType"
+          "refreshToken",
+          "tokenType",
+          "expiresIn"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "登录或上次刷新返回的 refreshToken"
+          }
+        },
+        "required": [
+          "refreshToken"
         ]
       },
       "MembershipDto": {

@@ -46,6 +46,9 @@ export const API_ROUTES = {
   meTenants: "/tenants",
   meSessions: "/sessions",
   mePassword: "/password",
+  /** 刷新令牌：换新 access token / 退出登录 */
+  authRefresh: "/refresh",
+  authSignOut: "/sign-out",
   users: "/users",
   tenants: "/tenants",
   permissions: "/permissions",

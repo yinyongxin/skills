@@ -17,6 +17,8 @@ model User {
   sessions         UserSession[]
   uploadedFiles    StoredFile[]    @relation("FileUploads")
   assets           UserAsset[]
+  refreshTokens    RefreshToken[]
+  refreshFamilies  RefreshTokenFamily[]
 
   @@map("users")
 }
@@ -85,4 +87,41 @@ model UserSession {
   @@index([userId])
   @@index([expiresAt])
   @@map("user_sessions")
+}
+
+/// 刷新令牌族：一次登录一个族，轮换后的 token 都留在族内；可整族撤销。
+/// 族与 token 都按认证包的 RefreshTokenStore 契约读写，不要手改业务字段。
+model RefreshTokenFamily {
+  id        String    @id @db.VarChar(64)
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  tokens    RefreshToken[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_token_families")
+}
+
+/// 单次使用的刷新令牌；id 为 token 的 SHA-256，usedAt 非空表示已被轮换。
+model RefreshToken {
+  id              String            @id @db.VarChar(64)
+  familyId        String            @db.VarChar(64)
+  family          RefreshTokenFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  userId          String            @db.Uuid
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claims          Json?
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+  expiresAt       DateTime          @db.Timestamptz(3)
+  familyExpiresAt DateTime          @db.Timestamptz(3)
+  usedAt          DateTime?         @db.Timestamptz(3)
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
 }

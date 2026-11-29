@@ -8,7 +8,7 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `sign-in.dto.ts` | `SignInDto`（邮箱/密码）+ `SignInResponseDto`（accessToken/tokenType） |
+| `sign-in.dto.ts` | `SignInDto`（邮箱/密码）+ `SignInResponseDto`（accessToken/refreshToken/tokenType/expiresIn）+ `RefreshTokenDto` |
 | `membership.dto.ts` | `MembershipDto`：我在某租户下的成员信息与权限并集 |
 
 ## 注意事项

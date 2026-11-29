@@ -8,6 +8,7 @@ import { AuthorizationModule } from "@nestjs/authorization";
 import { JwtAuth } from "./providers/jwt-auth.provider";
 import { AuthUsersRepository } from "./repositories/auth-users.repository";
 import { PrismaSessionStore } from "./sessions/prisma-session.store";
+import { PrismaRefreshTokenStore } from "./tokens/prisma-refresh-token.store";
 import { TenantMembershipGuard } from "./guards/tenant-membership.guard";
 import { AuthController } from "./auth.controller";
 import { CredentialsService } from "./credentials.service";
@@ -19,11 +20,11 @@ import { LoginThrottleService } from "./login-throttle.service";
  * Bearer JWT 凭证 provider + 全局 guard（除 @Public() 路由）。
  * health 与 sign-in 用 @Public() 豁免；其余路由需要登录。
  *
- * refreshToken: false —— 只签短期 access token，不写 refreshTokens store。
- * 客户端是 CLI / 前端 Bearer token，不需要 refresh token；生产也不必为此注册 store。
+ * refreshToken: 开启短期 access token + 单次使用的 refresh token（轮换 + 族撤销）。
+ * 客户端用 `/auth/refresh` 静默续期，`/auth/sign-out` 主动撤销。
  *
  * 生产上线前按官网文档补齐（见 docs/guides/pitfalls.md #16 与 README TODO）：
- *   1. 注册实际用到的 store（sessions / mfa / magicLinks / oidcStates / emailTokens）
+ *   1. 注册实际用到的 store（sessions / refreshTokens / mfa / magicLinks / oidcStates / emailTokens）
  *      到同一个 PostgreSQL（写 Prisma store，跑官方 contract tests）
  *   2. Google OIDC：oidc.providers 加 google() + 环境变量 GOOGLE_CLIENT_ID/SECRET
  *   3. TOTP 2FA / magic link / 密码重置：按官网对应章节配置
@@ -42,7 +43,12 @@ import { LoginThrottleService } from "./login-throttle.service";
           audience: config.getOrThrow<string>("auth.audience"),
           ttl: config.getOrThrow<string>("auth.ttl") as Duration,
         },
-        refreshToken: false,
+        refreshToken: {
+          ttl: config.getOrThrow<string>("auth.refreshTtl") as Duration,
+          absoluteTtl: config.getOrThrow<string>(
+            "auth.refreshAbsoluteTtl",
+          ) as Duration,
+        },
         session: {
           absoluteTtl: config.getOrThrow<string>("auth.sessionAbsoluteTtl") as Duration,
           idleTtl: config.getOrThrow<string>("auth.sessionIdleTtl") as Duration,
@@ -58,6 +64,7 @@ import { LoginThrottleService } from "./login-throttle.service";
   providers: [
     AuthUsersRepository,
     PrismaSessionStore,
+    PrismaRefreshTokenStore,
     JwtAuth,
     TenantMembershipGuard,
     CredentialsService,

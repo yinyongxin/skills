@@ -3,7 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PasswordHasher, SessionService } from "@nestjs/authentication";
+import {
+  PasswordHasher,
+  SessionService,
+  TokenService,
+} from "@nestjs/authentication";
 import { AuditContext } from "../audit/audit-context";
 import type { UserAssetKind } from "../generated/prisma/enums";
 import { AssetUrlService } from "./assets/asset-url.service";
@@ -26,6 +30,7 @@ export class MeService {
     private readonly users: UsersRepository,
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionService,
+    private readonly tokens: TokenService,
     private readonly assetUrls: AssetUrlService,
   ) {}
 
@@ -91,7 +96,8 @@ export class MeService {
     await this.users.update(userId, {
       passwordHash: await this.hasher.hash(input.newPassword),
     });
-    // 改密后吊销所有服务端会话，旧 JWT 立即失效（需重新登录）
+    // 改密后吊销所有服务端会话与刷新令牌，旧 JWT / refresh token 立即失效
     await this.sessions.revokeAll(userId);
+    await this.tokens.revokeAll(userId);
   }
 }

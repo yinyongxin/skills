@@ -25,7 +25,11 @@ const JOIN_MODELS = new Set(["UserTenant", "UserRole", "RolePermission"]);
 const NATURAL_ID_MODELS = new Set(["PlatformAdmin"]);
 
 /** 使用外部/哈希主键的模型：不要求 uuid 默认值 */
-const EXTERNAL_ID_MODELS = new Set(["UserSession"]);
+const EXTERNAL_ID_MODELS = new Set([
+  "UserSession",
+  "RefreshToken",
+  "RefreshTokenFamily",
+]);
 
 /** 追加型模型：只需要 createdAt，不要求 updatedAt（审计表禁止原地更新） */
 const APPEND_ONLY_MODELS = new Set(["AuditLog"]);

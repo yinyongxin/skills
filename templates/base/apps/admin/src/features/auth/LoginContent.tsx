@@ -38,6 +38,7 @@ export const LoginContent = () => {
         return;
       }
       authStore.setToken(token);
+      authStore.setRefreshToken(res.data.refreshToken);
       authStore.setEmail(email);
       // 换账号后不能复用上一个账号的 /me、租户列表、权限缓存
       queryClient.clear();

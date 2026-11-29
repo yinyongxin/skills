@@ -14,11 +14,26 @@ export class SignInDto {
   password!: string;
 }
 
-/** 出参：只返回 access token，不暴露用户字段 */
+/** 出参：只返回 token，不暴露用户字段 */
 export class SignInResponseDto {
   @ApiProperty({ description: "Bearer access token" })
   accessToken!: string;
 
+  @ApiProperty({ description: "单次使用的刷新令牌；用 /auth/refresh 换取新的一对" })
+  refreshToken!: string;
+
   @ApiProperty({ example: "Bearer" })
   tokenType!: string;
+
+  @ApiProperty({ description: "access token 剩余有效秒数", example: 900 })
+  expiresIn!: number;
+}
+
+/** 入参：刷新 / 退出登录都只需要 refresh token */
+export class RefreshTokenDto {
+  @ApiProperty({ description: "登录或上次刷新返回的 refreshToken" })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(512)
+  refreshToken!: string;
 }

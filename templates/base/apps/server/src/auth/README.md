@@ -8,14 +8,15 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `auth.module.ts` | 装配官方模块；JWT 签发参数、`refreshToken: false`、生产密钥校验 |
-| `auth.controller.ts` | `POST /auth/sign-in`（`@Public()`），只做 DTO 校验与转发 |
-| `credentials.service.ts` | 验密（`PasswordHasher.verify`）+ 创建服务端会话 + 签发（`TokenService.issue`，JWT 带 `sid`） |
+| `auth.module.ts` | 装配官方模块；JWT 签发参数、`refreshToken` 轮换与族 TTL、生产密钥校验 |
+| `auth.controller.ts` | `POST /auth/sign-in` / `refresh` / `sign-out`（均 `@Public()`），只做 DTO 校验与转发 |
+| `credentials.service.ts` | 验密 + 创建服务端会话 + 签发 token 对（JWT 带 `sid`）；刷新 / 撤销 refresh token |
 | `sessions/prisma-session.store.ts` | `SessionStore` 的 PostgreSQL 实现（`user_sessions`） |
+| `tokens/prisma-refresh-token.store.ts` | `RefreshTokenStore` 的 PostgreSQL 实现（`refresh_token_families` / `refresh_tokens`） |
 | `login-throttle.service.ts` | Redis 登录失败锁定（邮箱+IP / IP 双维度，成功登录清零邮箱+IP） |
 | `repositories/` | `auth-users.repository.ts`：认证用全局身份查询与登录凭据读取（密码哈希不出本层） |
 | `providers/` | `jwt-auth.provider.ts`：Bearer JWT 凭证 provider；校验 `sid` 对应会话仍然有效，并挂 `sessionId` |
-| `dto/` | `SignInDto` / `SignInResponseDto` / `MembershipDto`，详见该目录 README |
+| `dto/` | `SignInDto` / `SignInResponseDto` / `RefreshTokenDto` / `MembershipDto`，详见该目录 README |
 | `middleware/` | `tenant.middleware.ts`：从 `/t/:tenantId` 解析租户并写 `TenantContext`（不做校验） |
 | `guards/` | `tenant-membership.guard.ts`：校验用户属于该租户（非成员 404 / 角色或权限不足 403）；`platform-admin.guard.ts`：平台管理员与级别校验 |
 | `decorators/` | `membership.decorator.ts`：`@CurrentMembership()` / `@MinRole()`；`permission.decorator.ts`：`@RequirePermission()` |
@@ -37,7 +38,8 @@
 
 - 新增 `/t/:tenantId/...` 业务 controller **必须挂 `TenantMembershipGuard`**；需要写权限的接口加 `@RequirePermission(PERMISSIONS.xxx)`，不要只依赖 `@MinRole`
 - 密码哈希只能留在 Repository / Seed，禁止出现在任何对外响应与日志
-- 修改登录行为必须同步更新 `test/tenancy-e2e.mjs`、`test/throttle-e2e.mjs`、`test/sessions-e2e.mjs` 与 `docs/guides/credentials.md`
-- 会话 TTL 在 `.env` 的 `AUTH_SESSION_*`；改动默认值同步 `configuration.ts`、`env.validation.ts`、`.env.example`
+- 修改登录行为必须同步更新 `test/tenancy-e2e.mjs`、`test/throttle-e2e.mjs`、`test/sessions-e2e.mjs`、`test/refresh-e2e.mjs` 与 `docs/guides/credentials.md`
+- 会话 TTL 在 `.env` 的 `AUTH_SESSION_*`，刷新令牌 TTL 在 `AUTH_REFRESH_*`；改动默认值同步 `configuration.ts`、`.env.example`
+- refresh token 必须单次使用并轮换；前端并发 401 要做单飞刷新，不能同时提交同一个 token（会触发服务端重放保护，整族撤销）
 - 新增登录流程不要绕过 `SessionService.create()`，否则 JWT 没有有效 `sid`，请求会被 `JwtAuth` 拒绝
 - `PasswordHasher` 复用 `AuthenticationModule` 导出的实例，不要在本模块重复注册

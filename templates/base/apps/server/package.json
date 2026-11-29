@@ -22,6 +22,7 @@
     "test:permissions": "node test/permissions-e2e.mjs",
     "test:authz": "node test/authz-e2e.mjs",
     "test:profile": "node test/profile-e2e.mjs",
+    "test:refresh": "node test/refresh-e2e.mjs",
     "test:throttle": "node test/throttle-e2e.mjs",
     "test:rate-limit": "node test/rate-limit-e2e.mjs",
     "test:sessions": "node test/sessions-e2e.mjs",
