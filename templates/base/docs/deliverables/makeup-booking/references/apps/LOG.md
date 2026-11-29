@@ -1,6 +1,7 @@
 # 移动端参考采集记录
 
 > 记录来源、筛选口径和已收录内容，避免下次重复挖。
+> Notion 存档：https://app.notion.com/p/4278bb8fb60f817d8d6ad5e233647434
 
 ## 2026-11-30 · Dribbble + Behance
 
@@ -48,7 +49,17 @@ Bento Spa · Soft UI（青柠）· Glow（米色衬线）· Lurred（预约成�
 
 Bridal Makeup Artist · Makeup Match · Blushora · BeautiLink · Beauty Nest · Makeup Artist Appointment
 
-合计 30 个，参考板 `index.html`。
+### 第四批 3（流程细节）
+
+Payment & Profile · Salon Booking Flow · Beauty & Hair Salon（服务详情 → 选人 → 汇总）
+
+合计 33 个，参考板 `index.html`，Notion 存档：https://app.notion.com/p/4278bb8fb60f817d8d6ad5e233647434
+
+## 其他渠道评估
+
+- **小红书**：搜索能出结果，但多是文字笔记和求推荐，不是界面稿。更适合看「客户在担心什么」，不适合做视觉参考。
+- **Pinterest**：结果被登录墙限制，图少且不可靠，暂不作为主要来源。
+- **Behance**：项目完整、有设计说明，是 Dribbble 之外最值得补的渠道。
 
 排查后未收录：`BeautyBlendr`、`Hair Salon Booking`、`Vassa` 等，版式和已有卡片重复。
 
