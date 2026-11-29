@@ -1,17 +1,9 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  PayloadTooLargeException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { randomUUID } from "node:crypto";
 import type { UserAsset } from "../../generated/prisma/client";
 import type { UserAssetKind } from "../../generated/prisma/enums";
-import { FILE_STORAGE, type FileStorage } from "../../files/storage/file-storage";
 import type { UploadFile } from "../../files/files.types";
+import { UploadService } from "../../files/upload/upload.service";
 import { AssetUrlService } from "./asset-url.service";
 import {
   USER_ASSET_KINDS,
@@ -24,8 +16,6 @@ import {
 } from "./image-signature";
 import { UserAssetsRepository } from "./user-assets.repository";
 
-const ALLOWED_MIME_TYPES = new Set<string>(ASSET_IMAGE_MIME_TYPES);
-
 /**
  * 用户头像 / 个人背景。
  *
@@ -35,13 +25,12 @@ const ALLOWED_MIME_TYPES = new Set<string>(ASSET_IMAGE_MIME_TYPES);
  */
 @Injectable()
 export class UserAssetsService {
-  private readonly logger = new Logger(UserAssetsService.name);
   private readonly maxSizeBytes: Record<UserAssetKind, number>;
 
   constructor(
     private readonly assets: UserAssetsRepository,
     private readonly urls: AssetUrlService,
-    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    private readonly uploads: UploadService,
     config: ConfigService,
   ) {
     this.maxSizeBytes = {
@@ -61,54 +50,32 @@ export class UserAssetsService {
     kind: UserAssetKind,
     file: UploadFile | undefined,
   ): Promise<UserAssetResponseDto> {
-    if (!file) throw new BadRequestException("请选择要上传的图片");
-    if (file.size === 0) throw new BadRequestException("不能上传空文件");
-
-    const maxSize = this.maxSizeBytes[kind];
-    if (file.size > maxSize) {
-      throw new PayloadTooLargeException(
-        `${kind === "avatar" ? "头像" : "背景图"}不能超过 ${Math.round(maxSize / 1024 / 1024)}MB`,
-      );
-    }
-
-    const declared = this.normalizeMimeType(file.mimetype);
-    if (!ALLOWED_MIME_TYPES.has(declared)) {
-      throw new BadRequestException("只支持 PNG / JPEG / WebP 图片");
-    }
-
-    const actual = detectImageMimeType(file.buffer);
-    if (!actual) {
-      throw new BadRequestException("文件内容不是有效的图片");
-    }
-    if (actual !== declared) {
-      throw new BadRequestException("文件类型与内容不一致");
-    }
-
     const existing = await this.assets.find(userId, kind);
-    const storageKey = ["users", userId, kind, randomUUID()].join("/");
+    const stored = await this.uploads.put(file, {
+      keyPrefix: ["users", userId, kind].join("/"),
+      policy: {
+        label: kind === "avatar" ? "头像" : "背景图",
+        maxBytes: this.maxSizeBytes[kind],
+        allowedMime: ASSET_IMAGE_MIME_TYPES,
+        detectMime: detectImageMimeType,
+        unsupportedTypeMessage: "只支持 PNG / JPEG / WebP 图片",
+        invalidContentMessage: "文件内容不是有效的图片",
+      },
+    });
 
-    await this.storage.put(storageKey, file.buffer);
     try {
       const row = await this.assets.upsert(userId, kind, {
-        storageKey,
-        mimeType: actual,
-        size: file.size,
+        storageKey: stored.storageKey,
+        mimeType: stored.mimeType,
+        size: stored.size,
       });
-      if (existing && existing.storageKey !== storageKey) {
-        await this.storage.delete(existing.storageKey).catch((error: unknown) => {
-          this.logger.warn(
-            `清理旧图片失败 key=${existing.storageKey}: ${String(error)}`,
-          );
-        });
+      if (existing && existing.storageKey !== stored.storageKey) {
+        await this.uploads.remove(existing.storageKey, "旧图片");
       }
       return this.toDto(row);
     } catch (error) {
       // 元数据写入失败时回收刚写入的内容，避免孤儿文件
-      await this.storage.delete(storageKey).catch((cleanupError: unknown) => {
-        this.logger.warn(
-          `清理孤儿图片失败 key=${storageKey}: ${String(cleanupError)}`,
-        );
-      });
+      await this.uploads.remove(stored.storageKey, "孤儿图片");
       throw error;
     }
   }
@@ -118,11 +85,7 @@ export class UserAssetsService {
     if (!existing) return;
 
     await this.assets.remove(userId, kind);
-    await this.storage.delete(existing.storageKey).catch((error: unknown) => {
-      this.logger.warn(
-        `删除图片内容失败 key=${existing.storageKey}: ${String(error)}`,
-      );
-    });
+    await this.uploads.remove(existing.storageKey, "图片");
   }
 
   /** 删除用户前清理其所有图片内容（元数据随用户级联删除） */
@@ -154,7 +117,7 @@ export class UserAssetsService {
     if (version !== query.v) throw new NotFoundException("图片不存在");
 
     try {
-      const buffer = await this.storage.get(row.storageKey);
+      const buffer = await this.uploads.get(row.storageKey);
       return { buffer, mimeType: row.mimeType, version };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -162,11 +125,6 @@ export class UserAssetsService {
       }
       throw error;
     }
-  }
-
-  private normalizeMimeType(value: string): string {
-    const mime = value.toLowerCase().split(";")[0]?.trim() ?? "";
-    return mime === "image/jpg" ? "image/jpeg" : mime;
   }
 
   private toDto(row: UserAsset): UserAssetResponseDto {

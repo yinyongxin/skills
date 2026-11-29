@@ -8,13 +8,14 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `files.module.ts` | 模块装配；绑定 `FILE_STORAGE` → `LocalFileStorage` |
+| `files.module.ts` | 模块装配；租户文件控制器 + `UploadModule` |
 | `files.controller.ts` | `/t/:tenantId/files` 列表 / 上传 / 下载 / 删除 |
-| `files.service.ts` | 校验（大小、类型、空文件）、生成 storage key、校验和、存储回收 |
+| `files.service.ts` | 租户文件元数据：写 `files` 表、映射 DTO、删除后清理内容 |
 | `files.types.ts` | `UploadFile`：multer memory storage 的最小形状 |
 | `dto/` | 查询与响应 DTO |
 | `repositories/files.repository.ts` | Prisma 分页、类型筛选、按租户查询 |
-| `storage/` | 存储抽象与本地磁盘驱动 |
+| `storage/` | 存储抽象与本地磁盘驱动（`FileStorageModule`） |
+| `upload/` | 统一上传流水线：大小 / MIME / 文件头 / checksum / key 生成 |
 
 ## 接口
 

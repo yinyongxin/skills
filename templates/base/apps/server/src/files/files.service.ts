@@ -1,13 +1,5 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  PayloadTooLargeException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { createHash, randomUUID } from "node:crypto";
 import type { Prisma } from "../generated/prisma/client";
 import type {
   FileListResponseDto,
@@ -16,10 +8,10 @@ import type {
 import type { QueryFilesDto } from "./dto/query-files.dto";
 import type { UploadFile } from "./files.types";
 import { FilesRepository } from "./repositories/files.repository";
-import { FILE_STORAGE, type FileStorage } from "./storage/file-storage";
+import { UploadService } from "./upload/upload.service";
 
 /** 允许上传的 MIME 类型；SVG / HTML 等可执行内容默认拒绝，避免存储型 XSS。 */
-const ALLOWED_MIME_TYPES = new Set([
+const ALLOWED_MIME_TYPES: readonly string[] = [
   "image/png",
   "image/jpeg",
   "image/webp",
@@ -37,7 +29,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/zip",
   "application/x-zip-compressed",
-]);
+];
 
 type FileRow = Prisma.StoredFileGetPayload<{
   include: { uploadedBy: { select: { displayName: true; email: true } } };
@@ -45,12 +37,11 @@ type FileRow = Prisma.StoredFileGetPayload<{
 
 @Injectable()
 export class FilesService {
-  private readonly logger = new Logger(FilesService.name);
   private readonly maxSizeBytes: number;
 
   constructor(
     private readonly files: FilesRepository,
-    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    private readonly uploads: UploadService,
     config: ConfigService,
   ) {
     this.maxSizeBytes =
@@ -76,47 +67,34 @@ export class FilesService {
     uploadedById: string,
     file: UploadFile | undefined,
   ): Promise<FileResponseDto> {
-    if (!file) throw new BadRequestException("请选择要上传的文件");
-    if (file.size === 0) throw new BadRequestException("不能上传空文件");
-    if (file.size > this.maxSizeBytes) {
-      throw new PayloadTooLargeException(
-        `文件超过 ${Math.round(this.maxSizeBytes / 1024 / 1024)}MB 上限`,
-      );
-    }
-
-    const mimeType = file.mimetype.toLowerCase().split(";")[0]?.trim() ?? "";
-    if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-      throw new BadRequestException(`不支持的文件类型：${mimeType || "未知"}`);
-    }
-
     const now = new Date();
-    const storageKey = [
-      tenantId,
-      String(now.getUTCFullYear()),
-      String(now.getUTCMonth() + 1).padStart(2, "0"),
-      randomUUID(),
-    ].join("/");
-    const checksum = createHash("sha256").update(file.buffer).digest("hex");
+    const stored = await this.uploads.put(file, {
+      keyPrefix: [
+        tenantId,
+        String(now.getUTCFullYear()),
+        String(now.getUTCMonth() + 1).padStart(2, "0"),
+      ].join("/"),
+      policy: {
+        label: "文件",
+        maxBytes: this.maxSizeBytes,
+        allowedMime: ALLOWED_MIME_TYPES,
+      },
+    });
 
-    await this.storage.put(storageKey, file.buffer);
     try {
       const row = await this.files.create(tx, {
         tenantId,
-        originalName: file.originalname.slice(0, 255),
-        storageKey,
-        mimeType,
-        size: file.size,
-        checksum,
+        originalName: (file?.originalname ?? "").slice(0, 255),
+        storageKey: stored.storageKey,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        checksum: stored.checksum,
         uploadedById,
       });
       return this.toDto(row);
     } catch (error) {
       // 元数据写入失败时回收刚写入的内容，避免产生孤儿文件
-      await this.storage.delete(storageKey).catch((cleanupError: unknown) => {
-        this.logger.warn(
-          `清理孤儿文件失败 key=${storageKey}: ${String(cleanupError)}`,
-        );
-      });
+      await this.uploads.remove(stored.storageKey, "孤儿文件");
       throw error;
     }
   }
@@ -130,7 +108,7 @@ export class FilesService {
     if (!row) throw new NotFoundException("文件不存在");
 
     try {
-      const buffer = await this.storage.get(row.storageKey);
+      const buffer = await this.uploads.get(row.storageKey);
       return { fileName: row.originalName, mimeType: row.mimeType, buffer };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -149,11 +127,7 @@ export class FilesService {
     if (!row) throw new NotFoundException("文件不存在");
 
     await this.files.remove(tx, tenantId, id);
-    await this.storage.delete(row.storageKey).catch((error: unknown) => {
-      this.logger.warn(
-        `删除文件内容失败 key=${row.storageKey}: ${String(error)}`,
-      );
-    });
+    await this.uploads.remove(row.storageKey, "文件");
   }
 
   private toDto(row: FileRow): FileResponseDto {

@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { FileStorageModule } from "../files/storage/storage.module";
+import { UploadModule } from "../files/upload/upload.module";
 import { UsersController } from "./users.controller";
 import { MeController } from "./me.controller";
 import { MeSessionsController } from "./me-sessions.controller";
@@ -18,7 +18,7 @@ import { UsersService } from "./users.service";
  * User 是全局表，走 `prisma.scoped`；租户成员关系由 tenancy 模块维护。
  */
 @Module({
-  imports: [FileStorageModule],
+  imports: [UploadModule],
   controllers: [
     UsersController,
     MeController,

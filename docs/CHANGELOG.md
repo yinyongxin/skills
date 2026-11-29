@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **统一上传流水线**：新增 `UploadService`，把大小 / MIME / 文件头校验、storage key、SHA-256、写入与回收集中到一处；租户文件与用户头像 / 背景不再各写一套，后续业务图片直接复用 `UploadPolicy`
 - **用户头像 / 个人背景**：新增 `user_assets`（用户级全局表）与 `/me/assets/:kind` 上传 / 删除；只收 PNG/JPEG/WebP 并校验文件头，头像 2MB、背景 8MB；读取走 HMAC 签名 URL（`/assets/users/:userId/:kind`），换图后旧 URL 立即失效；`/me` 返回 `avatarUrl` / `backgroundUrl`，用户菜单与账号设置展示，不开放静态目录
 - **生产文件存储持久化**：`docker-compose.prod.yml` 将 `/app/storage/files` 挂到 `starter-prod-files` 卷，重建容器不丢上传文件；同步生产 env 示例与 files README
 - **导航权限规则**：`NavNode.permission` 收紧为共享包的 `PermissionCode`，并新增 `permissions.all` / `permissions.any` 表达多权限语义；菜单只能引用已定义权限点，写错 code 直接 typecheck 失败
