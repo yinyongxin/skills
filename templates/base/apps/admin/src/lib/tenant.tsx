@@ -78,12 +78,17 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const setTenantId = useCallback((id: string) => {
-    setTenantIdState(id);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, id);
-    }
-  }, []);
+  const setTenantId = useCallback(
+    (id: string) => {
+      // 只允许切换到当前用户真实所属的租户；平台管理员跨租户查看成员页时不能污染全局租户上下文
+      if (!tenants.some((tenant) => tenant.id === id)) return;
+      setTenantIdState(id);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(STORAGE_KEY, id);
+      }
+    },
+    [tenants],
+  );
 
   const value = useMemo(
     () => ({ tenants, tenantId, setTenantId, loading, error }),
