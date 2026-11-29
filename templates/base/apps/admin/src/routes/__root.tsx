@@ -1,18 +1,10 @@
-import { createRootRoute, redirect } from "@tanstack/react-router";
+import { createRootRoute } from "@tanstack/react-router";
 import { AdminLayout } from "@/components/AdminLayout";
-import { authStore } from "@/lib/auth";
 
+/**
+ * 鉴权由 httpOnly Cookie + 接口 401 统一处理（见 lib/api-client.ts）。
+ * 前端无法读取 Cookie，因此不再在路由层做同步登录判断。
+ */
 export const Route = createRootRoute({
-  beforeLoad: ({ location }) => {
-    const onLoginPage = location.pathname === "/login";
-    const authenticated = authStore.isAuthenticated();
-
-    if (!authenticated && !onLoginPage) {
-      throw redirect({ to: "/login" });
-    }
-    if (authenticated && onLoginPage) {
-      throw redirect({ to: "/" });
-    }
-  },
   component: AdminLayout,
 });

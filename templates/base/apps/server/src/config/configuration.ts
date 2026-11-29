@@ -127,6 +127,24 @@ export const authConfig = registerAs("auth", () => ({
   /** 刷新令牌：单 token 有效期 / 整个 token 族的最长有效期 */
   refreshTtl: process.env.AUTH_REFRESH_TTL ?? "30d",
   refreshAbsoluteTtl: process.env.AUTH_REFRESH_ABSOLUTE_TTL ?? "90d",
+  /** 浏览器会话 Cookie：留空 domain 表示 host-only（本地开发用） */
+  cookieDomain: process.env.AUTH_COOKIE_DOMAIN ?? "",
+  cookieSecure: process.env.AUTH_COOKIE_SECURE !== "false",
+  /** 允许使用会话 Cookie 发起写请求 / 登录的其他来源（逗号分隔） */
+  trustedOrigins: (process.env.AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+  /** 登录成功后允许跳回的来源白名单（防开放重定向） */
+  loginReturnOrigins: (
+    process.env.AUTH_LOGIN_RETURN_ORIGINS ||
+    "http://localhost:47173,http://localhost:47174"
+  )
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+  loginDefaultReturnTo:
+    process.env.AUTH_LOGIN_DEFAULT_RETURN || "http://localhost:47174/",
   /** 登录失败锁定：同邮箱+IP 窗口内失败次数上限 */
   loginMaxAttempts: Number(process.env.AUTH_LOGIN_MAX_ATTEMPTS ?? 5),
   loginWindowSeconds: Number(process.env.AUTH_LOGIN_WINDOW_SECONDS ?? 300),

@@ -16,6 +16,9 @@ FROM deps AS build
 COPY tsconfig.base.json ./
 COPY apps/admin apps/admin
 COPY packages packages
+# 统一登录地址在构建时注入；默认走同源反代
+ARG VITE_AUTH_URL=/starter/api/auth
+ENV VITE_AUTH_URL=$VITE_AUTH_URL
 # 只用已提交的 openapi.json 生成客户端，不依赖数据库
 RUN pnpm --filter @starter/api openapi-ts \
  && pnpm --filter @starter/admin build

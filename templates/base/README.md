@@ -124,7 +124,9 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
   - `http://admin.localhost:47180`
   - `http://client.localhost:47180`
   - `http://portal.localhost:47180`
-- 生产把 `ADMIN_HOST` / `CLIENT_HOST` / `PORTAL_HOST` 换成真实域名，Caddy 监听改 `:443` 自动 HTTPS
+  - `http://auth.localhost:47180`（统一登录页 / 会话）
+- 生产把 `ADMIN_HOST` / `CLIENT_HOST` / `PORTAL_HOST` / `AUTH_HOST` 换成真实域名，Caddy 监听改 `:443` 自动 HTTPS
+- SSO 会话：`AUTH_COOKIE_DOMAIN=.example.com`（父域共享），`AUTH_LOGIN_RETURN_ORIGINS` 配 admin/client，`VITE_AUTH_URL` 指向 auth 域；本地默认用 `localhost` 不同端口共享 Cookie，不需要设 domain
 
 ## 双击启动 / 停止（Windows）
 

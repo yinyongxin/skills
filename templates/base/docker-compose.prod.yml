@@ -68,6 +68,10 @@ services:
       SEED_TENANT_ADMIN_PASSWORD: ${SEED_TENANT_ADMIN_PASSWORD:-}
       FILES_DIR: /app/storage/files
       FILES_MAX_SIZE_MB: ${FILES_MAX_SIZE_MB:-20}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      AUTH_LOGIN_RETURN_ORIGINS: ${AUTH_LOGIN_RETURN_ORIGINS:-}
+      AUTH_LOGIN_DEFAULT_RETURN: ${AUTH_LOGIN_DEFAULT_RETURN:-}
     ports:
       - "${SERVER_PORT:-47100}:47100"
     volumes:
@@ -90,6 +94,8 @@ services:
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_AUTH_URL: ${VITE_AUTH_URL:-/starter/api/auth}
     restart: unless-stopped
     depends_on:
       server:
@@ -128,6 +134,7 @@ services:
       ADMIN_HOST: ${ADMIN_HOST:-admin.localhost}
       CLIENT_HOST: ${CLIENT_HOST:-client.localhost}
       PORTAL_HOST: ${PORTAL_HOST:-portal.localhost}
+      AUTH_HOST: ${AUTH_HOST:-auth.localhost}
     ports:
       - "${GATEWAY_PORT:-47180}:47180"
     volumes:

@@ -7,6 +7,11 @@
 # 生产把 ADMIN_HOST / CLIENT_HOST / PORTAL_HOST 换成真实域名，
 # 并把 :47180 改成 :443（Caddy 自动申请证书）。
 :47180 {
+  @auth host {$AUTH_HOST:auth.localhost}
+  handle @auth {
+    reverse_proxy server:47100
+  }
+
   @admin host {$ADMIN_HOST:admin.localhost}
   handle @admin {
     reverse_proxy admin:80

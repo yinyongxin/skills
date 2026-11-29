@@ -21,7 +21,7 @@ export class JwtAuth extends JwtBearerProvider<User> {
     registry: AuthenticationRegistry,
   ) {
     super();
-    registry.registerProvider(this);
+    registry.registerProvider(this, { order: 1 });
   }
 
   async validate({ sub, sid }: JwtClaims) {

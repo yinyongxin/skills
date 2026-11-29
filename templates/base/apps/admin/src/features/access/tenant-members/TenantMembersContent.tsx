@@ -35,7 +35,6 @@ import {
   type MemberResponseDto,
   type RoleDto,
 } from "@starter/api/generated";
-import { authStore } from "@/lib/auth";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useMe } from "@/lib/me";
 import { usePermissions } from "@/lib/permissions";
@@ -147,7 +146,7 @@ export const TenantMembersContent = ({
   });
   const [saving, setSaving] = useState(false);
 
-  const selfEmail = authStore.getEmail()?.toLowerCase() ?? "";
+  const selfEmail = me?.email?.toLowerCase() ?? "";
   const isSelf = (row: MemberRow) => Boolean(selfEmail) && row.email.toLowerCase() === selfEmail;
 
   useEffect(() => {

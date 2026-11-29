@@ -49,6 +49,9 @@ export const API_ROUTES = {
   /** 刷新令牌：换新 access token / 退出登录 */
   authRefresh: "/refresh",
   authSignOut: "/sign-out",
+  /** 浏览器 SSO：服务端渲染登录页与退出入口 */
+  authLogin: "/login",
+  authLogout: "/logout",
   users: "/users",
   tenants: "/tenants",
   permissions: "/permissions",

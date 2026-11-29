@@ -6,11 +6,14 @@ import {
 } from "@nestjs/authentication";
 import { AuthorizationModule } from "@nestjs/authorization";
 import { JwtAuth } from "./providers/jwt-auth.provider";
+import { SessionAuth } from "./providers/session-auth.provider";
 import { AuthUsersRepository } from "./repositories/auth-users.repository";
 import { PrismaSessionStore } from "./sessions/prisma-session.store";
 import { PrismaRefreshTokenStore } from "./tokens/prisma-refresh-token.store";
 import { TenantMembershipGuard } from "./guards/tenant-membership.guard";
 import { AuthController } from "./auth.controller";
+import { AuthPagesController } from "./pages/auth-pages.controller";
+import { AuthPagesService } from "./pages/auth-pages.service";
 import { CredentialsService } from "./credentials.service";
 import { LoginThrottleService } from "./login-throttle.service";
 
@@ -53,21 +56,32 @@ import { LoginThrottleService } from "./login-throttle.service";
           absoluteTtl: config.getOrThrow<string>("auth.sessionAbsoluteTtl") as Duration,
           idleTtl: config.getOrThrow<string>("auth.sessionIdleTtl") as Duration,
           touchInterval: config.getOrThrow<string>("auth.sessionTouchInterval") as Duration,
+          cookie: {
+            ...(config.getOrThrow<string>("auth.cookieDomain")
+              ? { domain: config.getOrThrow<string>("auth.cookieDomain") }
+              : {}),
+            secure: config.getOrThrow<boolean>("auth.cookieSecure"),
+            sameSite: "lax",
+            path: "/",
+          },
+          trustedOrigins: config.getOrThrow<string[]>("auth.trustedOrigins"),
         },
         allowInMemoryStorage: true, // 会话走 Prisma；其余 store 仍是内存实现，生产按需补齐
       }),
     }),
     AuthorizationModule.forRoot(),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AuthPagesController],
   // PasswordHasher 由 AuthenticationModule 导出，复用它的实例（不要在此重复注册）
   providers: [
     AuthUsersRepository,
     PrismaSessionStore,
     PrismaRefreshTokenStore,
     JwtAuth,
+    SessionAuth,
     TenantMembershipGuard,
     CredentialsService,
+    AuthPagesService,
     LoginThrottleService,
   ],
   exports: [AuthUsersRepository, TenantMembershipGuard, CredentialsService],

@@ -7,7 +7,6 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { meControllerGet, type MeResponseDto } from "@starter/api/generated";
-import { authStore } from "./auth";
 import { getApiErrorMessage } from "./api-error";
 import { queryKeys } from "../query/keys";
 
@@ -29,12 +28,10 @@ const MeContext = createContext<MeContextValue>({
   refresh: () => undefined,
 });
 
-/** 当前登录用户资料（/me），服务端状态由 TanStack Query 缓存。 */
+/** 当前登录用户资料（/me），服务端状态由 TanStack Query 缓存；鉴权靠 httpOnly Cookie */
 export const MeProvider = ({ children }: { children: ReactNode }) => {
-  const enabled = authStore.isAuthenticated();
   const query = useQuery({
     queryKey: queryKeys.me,
-    enabled,
     queryFn: async () => {
       const res = await meControllerGet();
       if (res.error || !res.data) {
@@ -51,11 +48,11 @@ export const MeProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo<MeContextValue>(
     () => ({
       me: query.data ?? null,
-      loading: enabled && query.isPending,
+      loading: query.isPending,
       error: query.error instanceof Error ? query.error.message : null,
       refresh,
     }),
-    [enabled, query.data, query.isPending, query.error, refresh],
+    [query.data, query.isPending, query.error, refresh],
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;

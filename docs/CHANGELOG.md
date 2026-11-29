@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **浏览器 Cookie SSO + Eta 登录页**：登录页迁到 server 的 `auth/pages`，用 Eta 服务端渲染；登录成功由 `SignInService` 写 httpOnly + SameSite=Lax 会话 Cookie，admin 改为 `credentials: "include"` 并删除 localStorage token / 登录表单；新增 `/auth/logout`、`returnTo` 白名单与跨站登录校验；Bearer + refresh token 继续供 CLI / 移动端 / 测试使用
 - **登录静默续期**：开启 `@nestjs/authentication` 的 refresh token（单次使用 + 轮换 + 族撤销），新增 `refresh_token_families` / `refresh_tokens`、`POST /auth/refresh`、`POST /auth/sign-out`；管理端 401 时单飞刷新并重试原请求，退出登录先撤销服务端 token；改密同时撤销所有族；新增 `test:refresh`
 - **统一上传流水线**：新增 `UploadService`，把大小 / MIME / 文件头校验、storage key、SHA-256、写入与回收集中到一处；租户文件与用户头像 / 背景不再各写一套，后续业务图片直接复用 `UploadPolicy`
 - **用户头像 / 个人背景**：新增 `user_assets`（用户级全局表）与 `/me/assets/:kind` 上传 / 删除；只收 PNG/JPEG/WebP 并校验文件头，头像 2MB、背景 8MB；读取走 HMAC 签名 URL（`/assets/users/:userId/:kind`），换图后旧 URL 立即失效；`/me` 返回 `avatarUrl` / `backgroundUrl`，用户菜单与账号设置展示，不开放静态目录
