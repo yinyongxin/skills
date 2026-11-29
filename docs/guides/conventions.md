@@ -110,6 +110,8 @@
 
 ### admin 目录结构（TanStack Router + Mantine）
 
+**先分类再建文件**：业务页面放 `features/`，跨业务 UI 放 `components/`，路由声明放 `routes/`，服务端状态放 `query/`，客户端状态放 `stores/`，认证/API/Context 等基础设施放 `lib/`。没有合适分类时新建目录并补 `README.md`，禁止把不同职责的文件堆进 `lib/`、`utils/` 或 `src/` 根目录。
+
 ```
 apps/admin/src/
 ├── main.tsx / index.css / routeTree.gen.ts（生成，勿改）
@@ -120,13 +122,25 @@ apps/admin/src/
 │   ├── dashboard/DashboardPage/{index.tsx, DashboardPage.tsx, DashboardContent.tsx}
 │   ├── access/users/{index.tsx, UsersPage.tsx, UsersContent.tsx}（roles/tenants/permissions 同）
 │   └── settings/SettingsPage/{index.tsx, SettingsPage.tsx, SettingsContent.tsx}
-└── components/              # 通用组件 + 布局，全部文件夹化 + index.tsx barrel
-    ├── PageShell/{index.tsx, PageShell.tsx, PageShell.module.css, types.ts}
-    ├── PlaceholderContent/{index.tsx, PlaceholderContent.tsx}
-    ├── AdminLayout/{index.tsx, AdminLayout.tsx}
-    └── header/HeaderMegaMenu、navbar/{DoubleNavbar,NavbarNested}（三种菜单模式，各含 index.tsx + tsx + css）
+├── components/              # 通用组件 + 布局，全部文件夹化 + index.tsx barrel
+│   ├── PageShell/{index.tsx, PageShell.tsx, PageShell.module.css, types.ts}
+│   ├── PlaceholderContent/{index.tsx, PlaceholderContent.tsx}
+│   ├── AdminLayout/{index.tsx, AdminLayout.tsx}
+│   └── header/HeaderMegaMenu、navbar/{DoubleNavbar,NavbarNested}（三种菜单模式，各含 index.tsx + tsx + css）
+├── query/                   # TanStack Query：QueryClient、Query Key、跨页面 query hooks
+│   ├── client.ts / keys.ts
+│   └── README.md
+├── stores/                  # Zustand：当前租户、布局等纯客户端状态
+│   ├── tenant-store.ts / layout-store.ts
+│   └── README.md
+└── lib/                     # 认证、API 客户端、Context Provider、纯工具
+    ├── auth.ts / api-client.ts / api-error.ts
+    ├── me.tsx / permissions.tsx / tenant.tsx
+    └── navigation.ts
 ```
 
+- **状态分类**：服务端数据（`/me`、租户列表、权限、列表/详情）用 `query/`；客户端状态（当前租户、布局、Modal/侧栏开关）用 `stores/`；不要把接口数据复制进 Zustand，也不要把 Query 当表单/UI 状态。
+- **query key 带租户**：租户业务数据的 key 必须包含 `tenantId`，例如 `["tenant", tenantId, "members"]`；切换租户后 key 自动变化，避免串租户。
 - **routes 与页面分离**：route 文件只声明路由并指向 features 里的页面，页面实现不写在 route 里。
 - **路由目录 = URL**：`routes/access/users.tsx` → `/access/users`；改路由文件路径后必须同步改导航组件里的 `to`/`link`，并**先跑一次 `pnpm --filter @starter/admin build`（或 dev）重新生成 `routeTree.gen.ts`，再跑 typecheck**（否则 typecheck 用旧 routeTree 会报错）。
 - **组件/页面文件夹化 + barrel**：每个组件和页面都是目录，内含 `index.tsx`（**只 re-export，不写业务逻辑**）+ 实现文件 + 可选的 `*.module.css` / `types.ts` / `enums.ts` / `functions.ts` / `common/`。外部统一从目录导入（`import { X } from "./X"`），不引用内部文件名。组件目录允许 `index.tsx`（导出 JSX 组件）。

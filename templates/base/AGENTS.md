@@ -30,6 +30,7 @@
 - **先检索再开发**：新增 UI / 功能前，先看 `apps/admin/src/components`、现有 feature 与 `packages/*`；能复用就复用，不重复造轮子（表格、页面壳、用户菜单、品牌等已有底座）。
 - **管理端数据表格统一用 `DataTable`，默认服务端模式**：用 `queryOptions` 让搜索/筛选/排序/分页走后端；`data` 客户端模式只用于 mock / 小数据演示。不要手写 Mantine `Table` + `Pagination`。**工具栏不要放「刷新」按钮**：搜索 / 筛选 / 分页变化本身就会重新请求，`reload()` 只用于业务动作后的重拉。
 - 页面文件放在 `[业务名]/[业务名].tsx`，页面内组件放同级 `components/`。
+- **文件先分类再创建**：管理端按 `routes/`（路由声明）、`features/`（业务域）、`components/`（跨业务 UI）、`query/`（服务端状态）、`stores/`（客户端状态）、`lib/`（认证/API/Context）分层；服务端按业务模块 + `dto/` / `repositories/` / `guards/` / `decorators/` / `interceptors/` 分层。没有合适目录时先建分类目录并补 `README.md`，禁止把不同职责的文件堆进 `src` 根、`lib/` 或 `utils/`。详见 `docs/guides/conventions.md` 的 admin 目录结构。
 - 后端 Controller 只做参数校验和转发，业务逻辑放 Service。
 - 后端禁止 `res.status().json()` 手动返回错误，统一抛 `HttpException` 子类。
 - 生成物（`dist/`、`*.gen.ts`）禁止手改，也不要加注释。
