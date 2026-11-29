@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   IconChevronDown,
   IconGauge,
@@ -26,12 +26,18 @@ import { UserMenu } from "@/components/UserMenu";
 import { useAuthUser } from "@/lib/use-auth-user";
 import { useNavigation, type NavNode } from "@/lib/navigation";
 import { useDisclosure } from "@mantine/hooks";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import classes from "./HeaderMegaMenu.module.css";
 
 type MegaItem = NavNode & { to: string };
 
-const MegaLinks = ({ items }: { items: MegaItem[] }) => {
+const MegaLinks = ({
+  items,
+  onNavigate,
+}: {
+  items: MegaItem[];
+  onNavigate?: () => void;
+}) => {
   const theme = useMantineTheme();
   return (
     <SimpleGrid cols={2} spacing={0}>
@@ -42,6 +48,7 @@ const MegaLinks = ({ items }: { items: MegaItem[] }) => {
             key={item.key}
             component={Link}
             to={item.to}
+            onClick={onNavigate}
             className={classes.subLink}
           >
             <Group wrap="nowrap" align="flex-start">
@@ -72,6 +79,12 @@ export const HeaderMegaMenu = () => {
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const { user, onLogout } = useAuthUser();
   const { tree } = useNavigation();
+  const location = useLocation();
+
+  // 移动端点击菜单后路由变化，Drawer 必须主动关闭
+  useEffect(() => {
+    closeDrawer();
+  }, [location.pathname, closeDrawer]);
 
   const toggleGroup = (key: string) => {
     setOpenGroups((current) =>
@@ -180,6 +193,7 @@ export const HeaderMegaMenu = () => {
                 <Link
                   key={node.key}
                   to={node.to ?? "/"}
+                  onClick={closeDrawer}
                   className={classes.link}
                 >
                   <Center inline>
@@ -209,7 +223,7 @@ export const HeaderMegaMenu = () => {
                   </Center>
                 </UnstyledButton>
                 <Collapse expanded={opened}>
-                  <MegaLinks items={children} />
+                  <MegaLinks items={children} onNavigate={closeDrawer} />
                 </Collapse>
               </Fragment>
             );

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "@tanstack/react-router";
+import { useMediaQuery } from "@mantine/hooks";
 import { AdminScrollArea } from "@/components/AdminScrollArea";
 import { LayoutModeProvider } from "@/components/LayoutMode";
 import { HeaderMegaMenu } from "@/components/header/HeaderMegaMenu";
@@ -11,13 +12,15 @@ export const AdminLayout = () => {
   const location = useLocation();
   const mode = useLayoutStore((state) => state.mode);
   const setMode = useLayoutStore((state) => state.setMode);
+  // 小屏强制顶栏 + Drawer，避免固定宽度侧栏挤占内容
+  const isMobile = useMediaQuery("(max-width: 48em)") ?? false;
 
   // 登录页使用独立布局，不显示侧边栏/顶栏
   if (location.pathname === "/login") {
     return <Outlet />;
   }
 
-  const isHeader = mode === "header-mega-menu";
+  const isHeader = isMobile || mode === "header-mega-menu";
 
   return (
     <MeProvider>
