@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>化妆师预约小程序 · 视觉参考板</title>
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --ink: #1b1814;
+    --muted: #7a7268;
+    --line: #d9d0c1;
+    --rust: #b4472a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif { font-family: "Songti SC", "Noto Serif SC", Georgia, serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px 96px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 28px 0 22px; border-bottom: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  }
+  header.top strong { color: var(--ink); font-weight: 600; letter-spacing: .18em; }
+
+  .hero { padding: 76px 0 64px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 64px; }
+  .hero h1 {
+    margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 500; font-size: clamp(40px, 5.4vw, 76px); line-height: 1.08; letter-spacing: -.02em;
+  }
+  .hero h1 em { font-style: italic; color: var(--rust); }
+  .hero .lede { margin: 26px 0 0; max-width: 34em; font-size: 15px; line-height: 1.85; color: #423b33; }
+  .hero .note {
+    align-self: end; border-left: 2px solid var(--ink); padding-left: 20px;
+    font-size: 13px; line-height: 1.9; color: var(--muted);
+  }
+  .hero .note b { color: var(--ink); font-weight: 600; }
+
+  .section-label {
+    display: flex; align-items: center; gap: 14px; margin: 24px 0 40px;
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+  }
+  .section-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .direction {
+    display: grid; grid-template-columns: 1fr 1.15fr; gap: 0; align-items: start;
+    border-top: 1px solid var(--line); padding: 56px 0 64px;
+  }
+  .direction:nth-of-type(even) .visual { order: -1; }
+  .meta { padding-right: 56px; }
+  .direction:nth-of-type(even) .meta { padding-right: 0; padding-left: 56px; }
+
+  .num {
+    font-size: 11px; letter-spacing: .2em; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .num span:last-child { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  h2 {
+    margin: 18px 0 8px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 500; font-size: clamp(28px, 3vw, 40px); letter-spacing: -.01em; line-height: 1.2;
+  }
+  .tagline { margin: 0 0 22px; font-size: 13px; letter-spacing: .04em; color: var(--rust); }
+  .meta p { margin: 0 0 18px; font-size: 14px; line-height: 1.85; color: #403a32; }
+
+  .chips { display: flex; gap: 8px; margin: 24px 0 22px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 8px;
+    font-size: 11px; letter-spacing: .04em; color: #4a433a; background: rgba(255,255,255,.35);
+  }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.12); }
+
+  .bullets { list-style: none; padding: 0; margin: 0 0 22px; }
+  .bullets li {
+    position: relative; padding-left: 16px; margin-bottom: 10px;
+    font-size: 13.5px; line-height: 1.75; color: #403a32;
+  }
+  .bullets li::before { content: "—"; position: absolute; left: 0; color: var(--muted); }
+
+  .apply {
+    border-top: 1px solid var(--line); padding-top: 16px;
+    font-size: 12.5px; line-height: 1.8; color: var(--muted);
+  }
+  .apply b { color: var(--ink); font-weight: 600; }
+
+  .visual { position: relative; }
+  .shot {
+    position: relative; overflow: hidden; border-radius: 6px;
+    background: #ddd5c7; box-shadow: 0 24px 60px -34px rgba(40,28,18,.45);
+  }
+  .shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top center; }
+  .shot figcaption {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 12px 2px 0; font-size: 11px; letter-spacing: .06em; color: var(--muted);
+  }
+  .shot figcaption a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+
+  .compare { border-top: 1px solid var(--line); padding-top: 40px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .pick {
+    margin-top: 56px; padding: 40px; background: var(--ink); color: #f3ebdd; border-radius: 6px;
+    display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px;
+  }
+  .pick h3 { margin: 0 0 14px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 28px; }
+  .pick p { margin: 0; font-size: 14px; line-height: 1.9; color: #cfc4b2; }
+  .pick ol { margin: 0; padding-left: 18px; font-size: 13px; line-height: 2; color: #cfc4b2; }
+  .pick b { color: #f3ebdd; }
+
+  footer { margin-top: 40px; font-size: 11px; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 0 20px 64px; }
+    .hero { grid-template-columns: 1fr; gap: 32px; padding: 48px 0 40px; }
+    .direction, .direction:nth-of-type(even) { grid-template-columns: 1fr; padding: 40px 0; }
+    .meta, .direction:nth-of-type(even) .meta { padding: 0 0 28px; }
+    .direction:nth-of-type(even) .visual { order: 0; }
+    .pick { grid-template-columns: 1fr; padding: 28px; }
+    .compare { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <strong>Makeup Booking · Visual References</strong>
+    <span>2026.11 — v2</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>不是预约工具，<br>是<em>一个人的</em>工作室。</h1>
+      <p class="lede">
+        上一版给的 Fresha / Sephora / IPSY，本质是「平台型预约产品」和「美妆电商」的截图。
+        它们解决的是效率，不是气质。化妆师卖的是审美和信任，参考对象应该更接近
+        <b>个人作品集 + 高级工作室</b>，而不是 SaaS 后台。
+      </p>
+    </div>
+    <div class="note">
+      <b>这一版怎么选：</b><br>
+      四个方向都来自真实上线的化妆师 / 美业工作室站点，不是模板站截图。
+      <br><br>
+      取的是气质和版式逻辑，不是照搬页面。
+    </div>
+  </section>
+
+  <div class="section-label">四个可选方向</div>
+
+  <!-- A -->
+  <article class="direction">
+    <div class="meta">
+      <div class="num"><span>Direction A</span><span>01 / 04</span></div>
+      <h2>暗色编辑部</h2>
+      <p class="tagline">Editorial Dark · Levitskaia</p>
+      <p>
+        黑底、米色字、巨大的名字压在肖像上。整个首屏只有一个动作：BOOK。
+        像一本时尚杂志的封面，而不是一个下单页面。
+      </p>
+      <ul class="bullets">
+        <li>超大字 + 极细边框，用排版本身制造高级感</li>
+        <li>深色底让妆面照片更亮，肤色更突出</li>
+        <li>圆形旋转的 BOOK 按钮，是记忆点也是唯一 CTA</li>
+      </ul>
+      <div class="chips">
+        <span class="chip"><i style="background:#141210"></i>#141210</span>
+        <span class="chip"><i style="background:#f2e7d5"></i>#F2E7D5</span>
+        <span class="chip"><i style="background:#e4572e"></i>#E4572E</span>
+      </div>
+      <div class="apply">
+        <b>小程序落地：</b>自定义导航透明、首屏全屏人像 + 名字叠加；服务列表用细线分隔、不用卡片阴影；预约按钮固定底部，圆形或胶囊。<br>
+        <b>适合：</b>时尚 / 写真 / 创意妆造，客单价高，作品本身就是卖点。
+      </div>
+    </div>
+    <figure class="visual shot">
+      <img src="ref-editorial-dark.jpg" alt="Levitskaia 暗色编辑风化妆工作室首页">
+      <figcaption>
+        <span>Levitskaia · Permanent Makeup Studio, Prague</span>
+        <a href="https://levitskiy.dev/demos/levitskaia/" target="_blank" rel="noreferrer">打开实站 ↗</a>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- B -->
+  <article class="direction">
+    <div class="meta">
+      <div class="num"><span>Direction B</span><span>02 / 04</span></div>
+      <h2>奶油花粉</h2>
+      <p class="tagline">Blush Bridal · Atelier.Luce</p>
+      <p>
+        裸粉底、衬线大标题、植物线稿、椭圆人像。没有一处高饱和，
+        但每一处都在说「温柔、准时、可信」。
+      </p>
+      <ul class="bullets">
+        <li>衬线字 + 手绘线稿，天然带「手工感」和「一对一」</li>
+        <li>椭圆 / 拱形裁图，比圆角矩形更女性化、更贵</li>
+        <li>「Check your date」比「立即预约」更像婚礼语境</li>
+      </ul>
+      <div class="chips">
+        <span class="chip"><i style="background:#f0dcd6"></i>#F0DCD6</span>
+        <span class="chip"><i style="background:#4a4034"></i>#4A4034</span>
+        <span class="chip"><i style="background:#8a9a7b"></i>#8A9A7B</span>
+      </div>
+      <div class="apply">
+        <b>小程序落地：</b>米粉背景贯穿全站，标题用宋体 / 衬线；作品用椭圆或拱形裁切；线稿做分区装饰；日期选择做成「查档期」而不是「选时间」。<br>
+        <b>适合：</b>婚礼跟妆、新娘试妆、写真，客户以女性为主、决策周期长。
+      </div>
+    </div>
+    <figure class="visual shot">
+      <img src="ref-blush-bridal.jpg" alt="Atelier.Luce 奶油粉婚礼妆造工作室首页">
+      <figcaption>
+        <span>Atelier.Luce · Bridal Hair &amp; Makeup, Kyoto</span>
+        <a href="https://atelierluce.com/" target="_blank" rel="noreferrer">打开实站 ↗</a>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- C -->
+  <article class="direction">
+    <div class="meta">
+      <div class="num"><span>Direction C</span><span>03 / 04</span></div>
+      <h2>安静的画册</h2>
+      <p class="tagline">Quiet Studio · Juneta</p>
+      <p>
+        米白纸感、超细无衬线小字、拱形人像、编号式信息（FIG.01 / 75 MIN）。
+        像一本工作室手册，克制到几乎没有装饰。
+      </p>
+      <ul class="bullets">
+        <li>用「编号 + 小字注释」建立专业感，不靠插画和渐变</li>
+        <li>黑胶囊按钮是唯一重色块，视线天然落到预约</li>
+        <li>衬线斜体只用在关键词，一句话就有情绪</li>
+      </ul>
+      <div class="chips">
+        <span class="chip"><i style="background:#f4efe6"></i>#F4EFE6</span>
+        <span class="chip"><i style="background:#c0492f"></i>#C0492F</span>
+        <span class="chip"><i style="background:#1c1a17"></i>#1C1A17</span>
+      </div>
+      <div class="apply">
+        <b>小程序落地：</b>整页米白，标题只留一句；服务项用「编号 + 名称 + 时长 + 价格」四段式；图片统一拱形；去掉所有渐变和阴影。<br>
+        <b>适合：</b>工作室感强、服务少而精、不想显得「促销」的个人化妆师。
+      </div>
+    </div>
+    <figure class="visual shot">
+      <img src="ref-quiet-studio.jpg" alt="Juneta 极简工作室风首页">
+      <figcaption>
+        <span>Juneta · Skin &amp; Brow Atelier, New York</span>
+        <a href="https://aquamarine-star-054683.framer.app/" target="_blank" rel="noreferrer">打开实站 ↗</a>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- D -->
+  <article class="direction">
+    <div class="meta">
+      <div class="num"><span>Direction D</span><span>04 / 04</span></div>
+      <h2>高饱和时装片</h2>
+      <p class="tagline">Bold Editorial · D’CALOR</p>
+      <p>
+        酒红暗底、满屏妆面大片、金色衬线 Logo。第一眼不是「预约」，
+        是「这个人很会化」。
+      </p>
+      <ul class="bullets">
+        <li>整屏作品图，文字全部让位给照片</li>
+        <li>深红 + 金 + 冷蓝，颜色本身就是品牌资产</li>
+        <li>导航极简，靠作品分类（Makeup / Work / Lookbook）</li>
+      </ul>
+      <div class="chips">
+        <span class="chip"><i style="background:#1a0508"></i>#1A0508</span>
+        <span class="chip"><i style="background:#7b0f1e"></i>#7B0F1E</span>
+        <span class="chip"><i style="background:#e8b23a"></i>#E8B23A</span>
+      </div>
+      <div class="apply">
+        <b>小程序落地：</b>首页直接是作品瀑布流，服务入口放第二屏；详情页大图 + 极小信息条；颜色只在图片里出现，UI 保持黑金。<br>
+        <b>适合：</b>创意妆、秀场、商业拍摄，客户看重作品冲击力。
+      </div>
+    </div>
+    <figure class="visual shot">
+      <img src="ref-bold-editorial.jpg" alt="D'CALOR 高饱和时装妆造首页">
+      <figcaption>
+        <span>D’CALOR · Editorial &amp; Creative Makeup</span>
+        <a href="https://d-calor.framer.website/" target="_blank" rel="noreferrer">打开实站 ↗</a>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- compare -->
+  <section class="compare">
+    <div class="section-label">放在一起看</div>
+    <table>
+      <thead>
+        <tr><th>方向</th><th>第一印象</th><th>最适合的客群</th><th>实现成本</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>A 暗色编辑部</td><td>贵、酷、有距离感</td><td>写真 / 时尚 / 高客单</td><td>中：需要高质量人像</td></tr>
+        <tr><td>B 奶油花粉</td><td>温柔、可信、被照顾</td><td>婚礼跟妆 / 新娘</td><td>低：线稿和色块即可成立</td></tr>
+        <tr><td>C 安静画册</td><td>专业、克制、不推销</td><td>工作室 / 服务少而精</td><td>低：靠版式和留白</td></tr>
+        <tr><td>D 高饱和时装片</td><td>强、有记忆点、作品说话</td><td>创意妆 / 商业拍摄</td><td>高：持续产出大片</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="pick">
+    <div>
+      <h3>我的建议：B 的底子 + A 的骨架</h3>
+      <p>
+        用 B 的奶油底色和衬线标题建立「个人、温柔、可信」，
+        用 A 的排版纪律（大字、细线、单一 CTA）去掉廉价感。
+        C 太素，D 太吃作品储备，都不适合作为第一版。
+      </p>
+    </div>
+    <ol>
+      <li><b>主色</b>：米白 #F6F1E7 + 墨 #1B1814</li>
+      <li><b>强调</b>：陶土红 #B4472A，只用在价格和状态</li>
+      <li><b>标题</b>：宋体 / 衬线，字号大、行距紧</li>
+      <li><b>图片</b>：拱形或 4:5，统一裁切</li>
+      <li><b>按钮</b>：黑色胶囊，全站只有一个主 CTA</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>化妆师预约小程序 · 视觉参考板</span>
+    <span>A / B / C / D — 选一个，我出 6 页高保真</span>
+  </footer>
+
+</div>
+</body>
+</html>
