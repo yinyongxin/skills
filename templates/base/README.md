@@ -18,7 +18,7 @@ clone 到其他机器后路径不同也没关系，相对路径会跟着走。
 ```text
 apps/
 ├── client/     客户端   React 19 + Vite 8 + TS 7 + Tailwind 4   47173
-├── admin/      管理端   React 19 + Vite 8 + TS 7 + Tailwind 4   47174
+├── admin/      管理端   React 19 + Vite 8 + Mantine 9 + TanStack Router/Query + Zustand   47174
 ├── portal/     门户     Next.js 16 App Router + TS 7 + Tailwind 4  47175
 └── server/     后端     NestJS 12 + TS 6                        47100，路由前缀 /api
 packages/

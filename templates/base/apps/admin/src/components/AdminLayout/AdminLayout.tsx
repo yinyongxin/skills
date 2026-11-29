@@ -1,16 +1,17 @@
 import { Outlet, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
 import { AdminScrollArea } from "@/components/AdminScrollArea";
-import { LayoutModeProvider, type AdminLayoutMode } from "@/components/LayoutMode";
+import { LayoutModeProvider } from "@/components/LayoutMode";
 import { HeaderMegaMenu } from "@/components/header/HeaderMegaMenu";
 import { DoubleNavbar } from "@/components/navbar/DoubleNavbar";
 import { NavbarNested } from "@/components/navbar/NavbarNested";
 import { MeProvider } from "@/lib/me";
+import { useLayoutStore } from "@/lib/stores/layout-store";
 import { GlobalTenantPermissions, TenantProvider } from "@/lib/tenant";
 
 export const AdminLayout = () => {
   const location = useLocation();
-  const [mode, setMode] = useState<AdminLayoutMode>("nested");
+  const mode = useLayoutStore((state) => state.mode);
+  const setMode = useLayoutStore((state) => state.setMode);
 
   // 登录页使用独立布局，不显示侧边栏/顶栏
   if (location.pathname === "/login") {

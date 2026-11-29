@@ -4,18 +4,18 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Center, Loader } from "@mantine/core";
 import {
   meControllerTenants,
   type TenantSummaryDto,
 } from "@starter/api/generated";
 import { getApiErrorMessage } from "./api-error";
+import { queryKeys } from "./query-keys";
+import { useTenantStore } from "./stores/tenant-store";
 import { TenantPermissionsProvider } from "./permissions";
-
-const STORAGE_KEY = "starter.admin.tenantId";
 
 type TenantState = {
   tenants: TenantSummaryDto[];
@@ -37,62 +37,59 @@ const TenantContext = createContext<TenantState>(DEFAULTS);
 
 /**
  * 全局当前租户：导航、角色页共用。
- * 默认取上次选择（localStorage）→ slug=default → 第一个租户。
+ *
+ * - 租户列表是服务端状态 → TanStack Query
+ * - 当前选中的 tenantId 是客户端状态 → Zustand（沿用旧 localStorage key）
  */
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
-  const [tenants, setTenants] = useState<TenantSummaryDto[]>([]);
-  const [tenantId, setTenantIdState] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: queryKeys.myTenants,
+    queryFn: async () => {
+      const res = await meControllerTenants();
+      if (res.error || !res.data) {
+        throw new Error(getApiErrorMessage(res.error, "加载租户列表失败"));
+      }
+      return res.data;
+    },
+  });
 
+  const tenants = query.data ?? [];
+  const storedTenantId = useTenantStore((state) => state.tenantId);
+  const setStoredTenantId = useTenantStore((state) => state.setTenantId);
+
+  const tenantId = useMemo(
+    () =>
+      tenants.find((tenant) => tenant.id === storedTenantId)?.id ??
+      tenants.find((tenant) => tenant.slug === "default")?.id ??
+      tenants[0]?.id ??
+      null,
+    [tenants, storedTenantId],
+  );
+
+  // 等租户列表加载完再同步 store；否则 loading 阶段会把已持久化的租户误判为无效并回落到默认租户
   useEffect(() => {
-    let alive = true;
-    void meControllerTenants()
-      .then((res) => {
-        if (!alive) return;
-        if (res.error || !res.data) {
-          setError(getApiErrorMessage(res.error, "加载租户列表失败"));
-          return;
-        }
-        setTenants(res.data);
-        const saved =
-          typeof window === "undefined"
-            ? null
-            : window.localStorage.getItem(STORAGE_KEY);
-        const preferred =
-          res.data.find((tenant) => tenant.id === saved) ??
-          res.data.find((tenant) => tenant.slug === "default") ??
-          res.data[0];
-        setTenantIdState(preferred?.id ?? null);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : "加载租户列表失败");
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (query.isPending) return;
+    if (tenantId !== storedTenantId) setStoredTenantId(tenantId);
+  }, [query.isPending, tenantId, storedTenantId, setStoredTenantId]);
 
   const setTenantId = useCallback(
     (id: string) => {
       // 只允许切换到当前用户真实所属的租户；平台管理员跨租户查看成员页时不能污染全局租户上下文
       if (!tenants.some((tenant) => tenant.id === id)) return;
-      setTenantIdState(id);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(STORAGE_KEY, id);
-      }
+      setStoredTenantId(id);
     },
-    [tenants],
+    [tenants, setStoredTenantId],
   );
 
   const value = useMemo(
-    () => ({ tenants, tenantId, setTenantId, loading, error }),
-    [tenants, tenantId, setTenantId, loading, error],
+    () => ({
+      tenants,
+      tenantId,
+      setTenantId,
+      loading: query.isPending,
+      error: query.error instanceof Error ? query.error.message : null,
+    }),
+    [tenants, tenantId, setTenantId, query.isPending, query.error],
   );
 
   return (

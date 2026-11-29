@@ -13,6 +13,7 @@ import { useState, type FormEvent } from "react";
 import { authControllerSignIn } from "@starter/api/generated";
 import { authStore } from "@/lib/auth";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { queryClient } from "@/lib/query-client";
 
 export const LoginContent = () => {
   const navigate = useNavigate();
@@ -38,6 +39,8 @@ export const LoginContent = () => {
       }
       authStore.setToken(token);
       authStore.setEmail(email);
+      // 换账号后不能复用上一个账号的 /me、租户列表、权限缓存
+      queryClient.clear();
       navigate({ to: "/" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "登录失败");

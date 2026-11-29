@@ -2,14 +2,14 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { meControllerGet, type MeResponseDto } from "@starter/api/generated";
 import { authStore } from "./auth";
 import { getApiErrorMessage } from "./api-error";
+import { queryKeys } from "./query-keys";
 
 type MeState = {
   me: MeResponseDto | null;
@@ -29,55 +29,34 @@ const MeContext = createContext<MeContextValue>({
   refresh: () => undefined,
 });
 
-/** 当前登录用户资料（/me），用于平台级页面门禁与个人中心 */
+/** 当前登录用户资料（/me），服务端状态由 TanStack Query 缓存。 */
 export const MeProvider = ({ children }: { children: ReactNode }) => {
-  const [state, setState] = useState<MeState>({
-    me: null,
-    loading: true,
-    error: null,
+  const enabled = authStore.isAuthenticated();
+  const query = useQuery({
+    queryKey: queryKeys.me,
+    enabled,
+    queryFn: async () => {
+      const res = await meControllerGet();
+      if (res.error || !res.data) {
+        throw new Error(getApiErrorMessage(res.error, "加载用户信息失败"));
+      }
+      return res.data;
+    },
   });
-  const [reloadKey, setReloadKey] = useState(0);
 
   const refresh = useCallback(() => {
-    setReloadKey((key) => key + 1);
-  }, []);
+    void query.refetch();
+  }, [query.refetch]);
 
-  useEffect(() => {
-    if (!authStore.isAuthenticated()) {
-      setState({ me: null, loading: false, error: null });
-      return;
-    }
-
-    let alive = true;
-    setState((prev) => ({ ...prev, loading: true }));
-    void meControllerGet()
-      .then((res) => {
-        if (!alive) return;
-        if (res.error || !res.data) {
-          setState({
-            me: null,
-            loading: false,
-            error: getApiErrorMessage(res.error, "加载用户信息失败"),
-          });
-          return;
-        }
-        setState({ me: res.data, loading: false, error: null });
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setState({
-          me: null,
-          loading: false,
-          error: err instanceof Error ? err.message : "加载用户信息失败",
-        });
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [reloadKey]);
-
-  const value = useMemo(() => ({ ...state, refresh }), [state, refresh]);
+  const value = useMemo<MeContextValue>(
+    () => ({
+      me: query.data ?? null,
+      loading: enabled && query.isPending,
+      error: query.error instanceof Error ? query.error.message : null,
+      refresh,
+    }),
+    [enabled, query.data, query.isPending, query.error, refresh],
+  );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
 };

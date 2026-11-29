@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { authStore } from "./auth";
 import { useMe } from "./me";
+import { queryClient } from "./query-client";
 
 /** 从登录态与 /me 派生 UserMenu 需要的用户信息与退出回调 */
 export const useAuthUser = () => {
@@ -15,6 +16,7 @@ export const useAuthUser = () => {
     user: { name, email, roleLabel },
     onLogout: () => {
       authStore.clear();
+      queryClient.clear();
       navigate({ to: "/login" });
     },
   };

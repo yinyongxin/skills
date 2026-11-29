@@ -2,16 +2,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   tenantControllerMembership,
   type MembershipDto,
 } from "@starter/api/generated";
 import { getApiErrorMessage } from "./api-error";
+import { queryKeys } from "./query-keys";
 
 type TenantPermissionsState = {
   tenantId: string;
@@ -39,6 +39,8 @@ const TenantPermissionsContext = createContext<TenantPermissionsState | null>(
 /**
  * 加载当前用户在指定租户下的 membership（角色 + 权限并集）。
  * 权限由后端按请求实时计算，前端只做展示层收口；真正拦截以后端 403 为准。
+ *
+ * Query Key 带 tenantId：切换租户自动换缓存，不会串租户。
  */
 export const TenantPermissionsProvider = ({
   tenantId,
@@ -47,38 +49,21 @@ export const TenantPermissionsProvider = ({
   tenantId: string;
   children: ReactNode;
 }) => {
-  const [membership, setMembership] = useState<MembershipDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: queryKeys.tenantMembership(tenantId),
+    enabled: Boolean(tenantId),
+    queryFn: async () => {
+      const res = await tenantControllerMembership({ path: { tenantId } });
+      if (res.error || !res.data) {
+        throw new Error(
+          getApiErrorMessage(res.error, "无法读取当前租户权限"),
+        );
+      }
+      return res.data;
+    },
+  });
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError(null);
-    setMembership(null);
-
-    void tenantControllerMembership({ path: { tenantId } })
-      .then((res) => {
-        if (!alive) return;
-        if (res.error || !res.data) {
-          setError(getApiErrorMessage(res.error, "无法读取当前租户权限"));
-          return;
-        }
-        setMembership(res.data);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setError(err instanceof Error ? err.message : "无法读取当前租户权限");
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [tenantId]);
-
+  const membership = query.data ?? null;
   const permissions = useMemo(
     () => membership?.permissions ?? [],
     [membership],
@@ -90,8 +75,15 @@ export const TenantPermissionsProvider = ({
   );
 
   const value = useMemo(
-    () => ({ tenantId, membership, permissions, loading, error, can }),
-    [tenantId, membership, permissions, loading, error, can],
+    () => ({
+      tenantId,
+      membership,
+      permissions,
+      loading: Boolean(tenantId) && query.isPending,
+      error: query.error instanceof Error ? query.error.message : null,
+      can,
+    }),
+    [tenantId, membership, permissions, query.isPending, query.error, can],
   );
 
   return (
@@ -101,6 +93,6 @@ export const TenantPermissionsProvider = ({
   );
 };
 
-/** Provider 外默认拒绝；租户页面必须包在 TenantPermissionsProvider 内 */
+/** Provider 外默认拒绝；租户页面必须包在 TenantPermissionsProvider 里 */
 export const usePermissions = (): TenantPermissionsState =>
   useContext(TenantPermissionsContext) ?? DEFAULTS;
