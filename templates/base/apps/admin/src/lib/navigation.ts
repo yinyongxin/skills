@@ -12,7 +12,7 @@ import {
   IconUsers,
   type TablerIcon,
 } from "@tabler/icons-react";
-import { PERMISSIONS } from "@starter/shared";
+import { PERMISSIONS, type PermissionCode } from "@starter/shared";
 import { useMe } from "./me";
 import { usePermissions } from "./permissions";
 import { useTenant } from "./tenant";
@@ -32,8 +32,8 @@ export type NavNode = {
   to?: string;
   /** 顶部大菜单的说明文案，侧栏会忽略 */
   description?: string;
-  /** 需要的租户权限点 */
-  permission?: string;
+  /** 需要的租户权限点；单个菜单通常对应一个读权限。多权限必须先明确 all/any，见 README */
+  permission?: PermissionCode;
   /** 仅平台管理员可见 */
   platformOnly?: boolean;
   /** 侧栏默认展开 */

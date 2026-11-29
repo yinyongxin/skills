@@ -20,6 +20,7 @@
 
 - **服务端数据用 TanStack Query**：`/me`、租户列表、权限、后续列表/详情；Query Key 带租户维度
 - **客户端状态用 Zustand**：当前选中的租户、布局模式、Modal/侧栏等 UI 状态；不要把接口数据复制进 store
+- 导航 `NavNode.permission` 类型是 `PermissionCode`，只能引用 `packages/shared` 已定义的权限点；菜单需要多权限时必须先明确 all / any 语义，不要用裸 `string[]`
 - 登录成功与退出会 `queryClient.clear()`，避免换账号复用上一个用户的缓存
 - `api-client.ts` 是**副作用模块**：在应用入口 `import "./lib/api-client"` 一次即可，不要重复导入。
 - 401 跳转使用 `window.location`，避免依赖路由实例。
