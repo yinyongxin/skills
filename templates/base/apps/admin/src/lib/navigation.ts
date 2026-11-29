@@ -32,8 +32,15 @@ export type NavNode = {
   to?: string;
   /** 顶部大菜单的说明文案，侧栏会忽略 */
   description?: string;
-  /** 需要的租户权限点；单个菜单通常对应一个读权限。多权限必须先明确 all/any，见 README */
+  /** 单个租户权限点；大多数菜单只需要一个读权限 */
   permission?: PermissionCode;
+  /** 多权限规则；与 permission 可同时存在，两者都满足才显示 */
+  permissions?: {
+    /** 全部满足 */
+    all?: PermissionCode[];
+    /** 任意一个满足 */
+    any?: PermissionCode[];
+  };
   /** 仅平台管理员可见 */
   platformOnly?: boolean;
   /** 侧栏默认展开 */
@@ -138,8 +145,30 @@ const canSeeNode = (
   hasTenant: boolean,
 ): boolean => {
   if (node.platformOnly && !isPlatformAdmin) return false;
-  if (node.permission && !hasTenant) return false;
-  if (node.permission && !isPlatformAdmin && !can(node.permission)) return false;
+
+  // 租户权限点必须有当前租户；平台管理员在有租户时绕过权限点
+  const requiresTenantPermission = Boolean(node.permission) ||
+    Boolean(node.permissions?.all?.length) ||
+    Boolean(node.permissions?.any?.length);
+  if (requiresTenantPermission && !hasTenant) return false;
+  if (isPlatformAdmin) return true;
+
+  if (node.permission && !can(node.permission)) return false;
+
+  if (
+    node.permissions?.all?.length &&
+    node.permissions.all.some((permission) => !can(permission))
+  ) {
+    return false;
+  }
+
+  if (
+    node.permissions?.any?.length &&
+    !node.permissions.any.some((permission) => can(permission))
+  ) {
+    return false;
+  }
+
   return true;
 };
 

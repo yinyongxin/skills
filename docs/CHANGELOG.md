@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **导航权限类型收紧**：`NavNode.permission` 从 `string` 改为共享包的 `PermissionCode`，菜单只能引用已定义权限点，写错 code 直接 typecheck 失败；多权限需显式设计 all/any 语义
+- **导航权限规则**：`NavNode.permission` 收紧为共享包的 `PermissionCode`，并新增 `permissions.all` / `permissions.any` 表达多权限语义；菜单只能引用已定义权限点，写错 code 直接 typecheck 失败
 - **文件分类规范**：管理端固定 `routes / features / components / query / stores / lib`，服务端按模块 + `dto / repositories / guards / decorators / interceptors` 分层；新增文件先选类别，没有合适目录先建目录 + README，禁止堆在 `src` 根、`lib` 或 `utils`
 - **管理端接入 TanStack Query + Zustand**：`src/query`（client / keys）与 `src/stores`（租户、布局）独立分层；`/me`、租户列表、租户权限迁移到 Query（租户数据带 `tenantId`）；当前租户与导航布局迁移到 Zustand 并持久化；登录/退出清理 Query 缓存；修复租户列表 loading 阶段把持久化租户误清为默认租户的问题
 - **初始化账号严格分离**：`db:seed` 只把 `admin@example.com` 创建为平台超管，不再加入默认租户；默认租户管理员改为独立账号 `tenantadmin@example.com`；邮箱/显示名/密码支持 `SEED_USER_*` / `SEED_TENANT_ADMIN_*`；测试脚本与文档同步
