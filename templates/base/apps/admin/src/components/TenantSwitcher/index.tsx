@@ -1,1 +1,1 @@
-export { TenantSwitcher } from "./TenantSwitcher";
+export { TenantSwitcher, TenantMenu } from "./TenantSwitcher";

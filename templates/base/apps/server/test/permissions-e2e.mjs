@@ -21,6 +21,12 @@ for (let i = 0; i < 5; i++) {
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
 const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
 const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
+const TENANT_EMAIL =
+  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
+const TENANT_PASSWORD =
+  process.env.SEED_TENANT_ADMIN_PASSWORD ??
+  process.env.SEED_USER_PASSWORD ??
+  "seed_pwd_2026";
 const DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001";
 
 let failed = 0;
@@ -56,6 +62,13 @@ const sign = await request("POST", "/auth/sign-in", {
 });
 check("管理员登录成功", sign.status === 201, `HTTP ${sign.status}`);
 const token = sign.json?.accessToken;
+
+const tenantSign = await request("POST", "/auth/sign-in", {
+  email: TENANT_EMAIL,
+  password: TENANT_PASSWORD,
+});
+const tenantToken = tenantSign.json?.accessToken;
+check("租户管理员登录成功", tenantSign.status === 201, `HTTP ${tenantSign.status}`);
 
 const initial = await request("GET", "/permissions?pageSize=50", undefined, token);
 check("权限点列表 200", initial.status === 200, `HTTP ${initial.status}`);
@@ -125,12 +138,12 @@ const emptyUpdate = await request(
 check("空更新 400", emptyUpdate.status === 400, `HTTP ${emptyUpdate.status}`);
 
 // 租户侧权限目录应同步出现新权限点
-const myTenants = await request("GET", "/me/tenants", undefined, token);
+const myTenants = await request("GET", "/me/tenants", undefined, tenantToken);
 const tenantId =
   myTenants.json?.find((item) => item.slug === "default")?.id ??
   myTenants.json?.[0]?.id ??
   DEFAULT_TENANT_ID;
-const tenantCatalog = await request("GET", `/t/${tenantId}/permissions`, undefined, token);
+const tenantCatalog = await request("GET", `/t/${tenantId}/permissions`, undefined, tenantToken);
 check(
   "租户权限目录包含新权限点",
   Boolean(tenantCatalog.json?.some((item) => item.code === code)),
@@ -176,7 +189,7 @@ const afterDelete = await request(
 );
 check("删除后列表为空", afterDelete.json?.total === 0, `total=${afterDelete.json?.total}`);
 
-const tenantAfter = await request("GET", `/t/${tenantId}/permissions`, undefined, token);
+const tenantAfter = await request("GET", `/t/${tenantId}/permissions`, undefined, tenantToken);
 check(
   "租户目录同步移除",
   !tenantAfter.json?.some((item) => item.code === code),

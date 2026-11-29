@@ -1,4 +1,5 @@
-import { Select } from "@mantine/core";
+import { IconBuilding, IconCheck } from "@tabler/icons-react";
+import { Menu, Select } from "@mantine/core";
 import { useLocation } from "@tanstack/react-router";
 import { useTenant } from "@/lib/tenant";
 
@@ -40,5 +41,44 @@ export const TenantSwitcher = ({ withLabel = false }: TenantSwitcherProps) => {
       comboboxProps={{ withinPortal: true }}
       nothingFoundMessage="没有匹配的租户"
     />
+  );
+};
+
+/**
+ * 用户信息面板里的租户二级菜单。
+ *
+ * 不复用 Select：Select 的选项通常在 Portal 中，嵌在 Mantine Menu 里会被
+ * 外层菜单的 outside-click 抢走点击。二级菜单是 Menu 原生交互，点击可靠。
+ */
+export const TenantMenu = () => {
+  const { tenants, tenantId, setTenantId, loading } = useTenant();
+  const { pathname } = useLocation();
+
+  if (loading || !tenantId || tenants.length === 0) return null;
+  if (pathname.startsWith("/access/tenant-members/")) return null;
+
+  const current = tenants.find((tenant) => tenant.id === tenantId);
+
+  return (
+    <Menu.Sub>
+      <Menu.Sub.Target>
+        <Menu.Sub.Item leftSection={<IconBuilding size={14} />}>
+          当前租户：{current?.name ?? "—"}
+        </Menu.Sub.Item>
+      </Menu.Sub.Target>
+      <Menu.Sub.Dropdown>
+        {tenants.map((tenant) => (
+          <Menu.Item
+            key={tenant.id}
+            rightSection={
+              tenant.id === tenantId ? <IconCheck size={14} /> : null
+            }
+            onClick={() => setTenantId(tenant.id)}
+          >
+            {tenant.name}
+          </Menu.Item>
+        ))}
+      </Menu.Sub.Dropdown>
+    </Menu.Sub>
   );
 };

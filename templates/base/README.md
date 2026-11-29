@@ -87,7 +87,7 @@ Grafana 预置两条告警规则（错误日志过多、慢请求过多），通
 
 1. `pnpm install --frozen-lockfile`
 2. 起 PostgreSQL（pgvector）与 Redis，执行 `docker/init-db.sql` 创建 `app_rw`
-3. `prisma generate` → `db:deploy` → `db:seed`
+3. `prisma generate` → `db:deploy` → `db:seed`（平台超管 `admin@example.com` + 默认租户管理员 `tenantadmin@example.com`）
 4. `pnpm api:generate` → `pnpm build` → `pnpm lint`
 5. 启动 server，依次跑 `test:e2e` / `tenants` / `rls` / `generated` / `logs` / `audit` / `traces`
 
@@ -109,7 +109,7 @@ server 保留在 `apps/server/dist`：pnpm 的依赖链接在 app 目录，dist 
 
 ```bash
 cp .env.production.example .env.prod   # 改数据库/Redis 密码、JWT_SECRET、APP_URL
-# 首次部署：SEED_ON_START=true，并设置 SEED_USER_PASSWORD
+# 首次部署：SEED_ON_START=true，并设置 SEED_USER_PASSWORD / SEED_TENANT_ADMIN_PASSWORD
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
 

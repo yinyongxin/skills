@@ -19,8 +19,14 @@ for (let i = 0; i < 5; i++) {
 }
 
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
-const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
-const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
+const EMAIL =
+  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
+const PASSWORD =
+  process.env.SEED_TENANT_ADMIN_PASSWORD ??
+  process.env.SEED_USER_PASSWORD ??
+  "seed_pwd_2026";
+const PLATFORM_EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
+const PLATFORM_PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
 const DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001";
 
 let failed = 0;
@@ -53,6 +59,13 @@ const sign = await request("POST", "/auth/sign-in", {
 });
 check("管理员登录成功", sign.status === 201, `HTTP ${sign.status}`);
 const token = sign.json?.accessToken;
+
+const platformSign = await request("POST", "/auth/sign-in", {
+  email: PLATFORM_EMAIL,
+  password: PLATFORM_PASSWORD,
+});
+const platformToken = platformSign.json?.accessToken;
+check("平台管理员登录成功", platformSign.status === 201, `HTTP ${platformSign.status}`);
 
 const myTenants = await request("GET", "/me/tenants", undefined, token);
 const tenantId =
@@ -185,7 +198,7 @@ const createdUser = await request(
   "POST",
   "/users",
   { email: memberEmail, displayName: "角色验收成员", password },
-  token,
+  platformToken,
 );
 check("准备成员用户 201", createdUser.status === 201, `HTTP ${createdUser.status}`);
 const userId = createdUser.json?.id;
@@ -252,7 +265,7 @@ const afterDelete = await request(
 check("删除后列表为空", afterDelete.json?.total === 0, `total=${afterDelete.json?.total}`);
 
 if (createdUser.json?.id) {
-  const cleanup = await request("DELETE", `/users/${createdUser.json.id}`, undefined, token);
+  const cleanup = await request("DELETE", `/users/${createdUser.json.id}`, undefined, platformToken);
   check("清理临时用户 204", cleanup.status === 204, `HTTP ${cleanup.status}`);
 }
 

@@ -22,4 +22,4 @@
 
 - 新增租户/认证端点时同步补 `tenancy-e2e.mjs`
 - 新增带 `tenantId` 的业务表时同步补 `rls-concurrency.mjs` 的测试租户数据
-- 脚本自行加载项目根 `.env`，可用 `API_BASE` / `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` 覆盖
+- 脚本自行加载项目根 `.env`，可用 `API_BASE` / `SEED_USER_*`（平台超管）/ `SEED_TENANT_ADMIN_*`（默认租户管理员）覆盖

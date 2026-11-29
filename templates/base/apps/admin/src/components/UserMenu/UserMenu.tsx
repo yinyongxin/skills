@@ -20,7 +20,7 @@ import {
 } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { LAYOUT_MODES, useOptionalLayoutMode } from "@/components/LayoutMode";
-import { TenantSwitcher } from "@/components/TenantSwitcher";
+import { TenantMenu } from "@/components/TenantSwitcher";
 import { useTenant } from "@/lib/tenant";
 import classes from "./UserMenu.module.css";
 import type { UserInfo, UserMenuProps } from "./types";
@@ -106,9 +106,7 @@ export const UserMenu = ({
 
         {tenantId && tenants.length > 0 && (
           <>
-            <div style={{ padding: "4px 12px 8px" }}>
-              <TenantSwitcher withLabel />
-            </div>
+            <TenantMenu />
             <Menu.Divider />
           </>
         )}

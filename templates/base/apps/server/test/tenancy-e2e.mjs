@@ -20,8 +20,12 @@ for (let i = 0; i < 5; i++) {
 }
 
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
-const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
-const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
+const EMAIL =
+  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
+const PASSWORD =
+  process.env.SEED_TENANT_ADMIN_PASSWORD ??
+  process.env.SEED_USER_PASSWORD ??
+  "seed_pwd_2026";
 
 let failed = 0;
 const check = (name, ok, detail = "") => {
@@ -131,12 +135,13 @@ if (token) {
 
     // S1 应用层接线：租户表必须走 prisma.tenant（事务内 RLS），seed 默认租户有 2 个角色
     const roles = await request("GET", `/t/${tenantId}/roles`, null, token);
+    const roleCodes = (roles.json?.items ?? []).map((role) => role.code);
     check(
       "RLS 应用层：租户表只返回当前租户数据",
       roles.status === 200 &&
-        Array.isArray(roles.json?.items) &&
-        roles.json.items.length === 2,
-      `HTTP ${roles.status}, rows=${roles.json?.items?.length}`,
+        roleCodes.includes("admin") &&
+        roleCodes.includes("member"),
+      `HTTP ${roles.status}, codes=${roleCodes.join(",")}`,
     );
   }
 

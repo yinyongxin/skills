@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PasswordHasher } from "@nestjs/authentication";
 import { resolve } from "node:path";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { DEFAULT_TENANT_ID } from "../../../packages/shared/src/index";
 import { ensureTenantRoles } from "../src/tenants/provisioning/ensure-roles";
 
@@ -25,11 +25,23 @@ const prisma = new PrismaClient({
 // 默认租户 slug。单租户部署只建这一个租户；多对多关系下用户通过 UserTenant 关联进来。
 const DEFAULT_TENANT_SLUG = "default";
 
-// 示例用户：seed 后可用它构造 token 验证租户边界 guard；生产部署可删。
-const SEED_USER = {
-  authSubject: "seed-admin",
-  email: "admin@example.com",
-  displayName: "示例管理员",
+// 严格模式：平台超管只负责平台，不属于任何租户。
+const PLATFORM_ADMIN = {
+  authSubject: "seed-platform-admin",
+  email: process.env.SEED_USER_EMAIL ?? "admin@example.com",
+  displayName: process.env.SEED_USER_DISPLAY_NAME ?? "系统管理员",
+  password: process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026",
+} as const;
+
+// 默认租户管理员：单独账号，负责默认租户内的业务。
+const TENANT_ADMIN = {
+  authSubject: "seed-tenant-admin",
+  email: process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com",
+  displayName: process.env.SEED_TENANT_ADMIN_DISPLAY_NAME ?? "租户管理员",
+  password:
+    process.env.SEED_TENANT_ADMIN_PASSWORD ??
+    process.env.SEED_USER_PASSWORD ??
+    "seed_pwd_2026",
 } as const;
 
 // 内置角色 + 权限模板见 src/tenants/provisioning/role-templates.ts，seed 与新建租户共用。
@@ -74,6 +86,54 @@ async function ensureRuntimeSchemaUsage() {
   }
 }
 
+type SeedUserSpec = {
+  authSubject: string;
+  email: string;
+  displayName: string;
+  password: string;
+};
+
+async function ensureUser(
+  tx: Prisma.TransactionClient,
+  spec: SeedUserSpec,
+  hasher: PasswordHasher,
+) {
+  const existing = await tx.user.findUnique({
+    where: { email: spec.email },
+    select: { passwordHash: true },
+  });
+  // seed 幂等 ≠ 回滚密码：已有账号保留原密码哈希，避免每次启动重跑 scrypt
+  const passwordHash =
+    existing?.passwordHash ?? (await hasher.hash(spec.password));
+
+  return tx.user.upsert({
+    where: { email: spec.email },
+    update: { displayName: spec.displayName },
+    create: {
+      authSubject: spec.authSubject,
+      email: spec.email,
+      displayName: spec.displayName,
+      passwordHash,
+    },
+    select: { id: true },
+  });
+}
+
+async function removeTenantMembership(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  userId: string,
+): Promise<void> {
+  const roles = await tx.role.findMany({
+    where: { tenantId },
+    select: { id: true },
+  });
+  await tx.userRole.deleteMany({
+    where: { userId, roleId: { in: roles.map((role) => role.id) } },
+  });
+  await tx.userTenant.deleteMany({ where: { userId, tenantId } });
+}
+
 async function main() {
   await ensureRuntimeSchemaUsage();
   await prisma.$transaction(
@@ -89,43 +149,36 @@ async function main() {
       // 权限点 + 内置角色（与新建租户共用模板）
       const { adminRoleId } = await ensureTenantRoles(tx, tenant.id);
 
-      // 示例用户（全局身份）+ 默认租户成员关系 + admin 角色 + 平台管理员
-      // 密码可用 SEED_USER_PASSWORD 覆盖；开发环境默认值记入 docs/guides/credentials.md。
-      // 已有用户不覆盖凭据（seed 幂等 ≠ 回滚密码），也不重复跑昂贵的 scrypt。
-      const existing = await tx.user.findUnique({
-        where: { email: SEED_USER.email },
-        select: { passwordHash: true },
-      });
-      const passwordHash =
-        existing?.passwordHash ??
-        (await new PasswordHasher().hash(
-          process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026",
-        ));
-      const user = await tx.user.upsert({
-        where: { email: SEED_USER.email },
-        update: { displayName: SEED_USER.displayName },
-        create: { ...SEED_USER, passwordHash },
+      const hasher = new PasswordHasher();
+
+      // 平台超管：只负责平台，不属于任何租户
+      const platformUser = await ensureUser(tx, PLATFORM_ADMIN, hasher);
+      await removeTenantMembership(tx, tenant.id, platformUser.id);
+      await tx.platformAdmin.upsert({
+        where: { userId: platformUser.id },
+        update: { level: "super" },
+        create: { userId: platformUser.id, level: "super" },
       });
 
+      // 默认租户管理员：独立账号，负责默认租户业务
+      const tenantAdmin = await ensureUser(tx, TENANT_ADMIN, hasher);
+      await tx.platformAdmin.deleteMany({ where: { userId: tenantAdmin.id } });
       await tx.userTenant.upsert({
-        where: { userId_tenantId: { userId: user.id, tenantId: tenant.id } },
+        where: {
+          userId_tenantId: { userId: tenantAdmin.id, tenantId: tenant.id },
+        },
         update: { status: "active" },
-        create: { userId: user.id, tenantId: tenant.id, status: "active" },
+        create: { userId: tenantAdmin.id, tenantId: tenant.id, status: "active" },
       });
-
       if (adminRoleId) {
         await tx.userRole.upsert({
-          where: { userId_roleId: { userId: user.id, roleId: adminRoleId } },
+          where: {
+            userId_roleId: { userId: tenantAdmin.id, roleId: adminRoleId },
+          },
           update: {},
-          create: { userId: user.id, roleId: adminRoleId },
+          create: { userId: tenantAdmin.id, roleId: adminRoleId },
         });
       }
-
-      await tx.platformAdmin.upsert({
-        where: { userId: user.id },
-        update: { level: "super" },
-        create: { userId: user.id, level: "super" },
-      });
 
       // 套餐
       for (const p of PLANS) {
@@ -139,7 +192,9 @@ async function main() {
     },
     { maxWait: 5_000, timeout: 30_000 },
   );
-  console.log("seed 完成：默认租户、内置角色、权限点、套餐、示例用户与平台管理员已就绪");
+  console.log(
+    "seed 完成：默认租户、内置角色、权限点、套餐、平台超管与默认租户管理员已就绪",
+  );
 }
 
 main()

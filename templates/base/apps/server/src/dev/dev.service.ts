@@ -111,6 +111,12 @@ export class DevService {
     const penpotPassword = this.config.getOrThrow<string>("dev.penpotPassword");
     const seedUserEmail = this.config.getOrThrow<string>("dev.seedUserEmail");
     const seedUserPassword = this.config.getOrThrow<string>("dev.seedUserPassword");
+    const seedTenantAdminEmail = this.config.getOrThrow<string>(
+      "dev.seedTenantAdminEmail",
+    );
+    const seedTenantAdminPassword = this.config.getOrThrow<string>(
+      "dev.seedTenantAdminPassword",
+    );
     const demoUserPassword = this.config.getOrThrow<string>("dev.demoUserPassword");
     const swaggerEnabled = this.config.getOrThrow<boolean>("app.swaggerEnabled");
 
@@ -163,8 +169,10 @@ export class DevService {
         url: base(port),
         links: serverLinks,
         credentials: [
-          { label: "测试账号", value: seedUserEmail },
-          { label: "密码", value: seedUserPassword },
+          { label: "平台超管", value: seedUserEmail },
+          { label: "平台密码", value: seedUserPassword },
+          { label: "租户管理员", value: seedTenantAdminEmail },
+          { label: "租户密码", value: seedTenantAdminPassword },
           ...DEMO_ACCOUNTS.map((account) => ({
             label: account.label,
             value: account.value,

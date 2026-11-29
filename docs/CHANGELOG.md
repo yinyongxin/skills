@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **初始化账号严格分离**：`db:seed` 只把 `admin@example.com` 创建为平台超管，不再加入默认租户；默认租户管理员改为独立账号 `tenantadmin@example.com`；邮箱/显示名/密码支持 `SEED_USER_*` / `SEED_TENANT_ADMIN_*`；测试脚本与文档同步
+- **修复租户切换面板显示不更新**：用户面板租户切换从嵌套 Select 改为 Mantine 二级菜单，避免 Select Portal 与外层 Menu outside-click 冲突；切换后面板与全局租户同步
 - **修复平台管理员查看租户成员页污染全局租户**：`TenantProvider.setTenantId` 只接受当前用户真实所属的租户；平台超管从租户列表进入成员页时，不再把该租户写入全局上下文，菜单不会凭空出现成员/角色/文件
 - **DataTable 列按需显示**：新增 `selectable`（默认 false）与 `ColumnDef.hidden`；没有批量操作的表不再显示勾选列，没有操作能力的页面不再显示操作列；成员/用户/文件按权限动态启用，只读账号不再出现空操作列
 - **导航与账号入口收口**：租户切换移入用户信息面板；账号设置从导航移除，统一从用户面板进入；删除无用的 `/integration` 页面；权限点页面改为只读（权限点由后端 seed/迁移维护）

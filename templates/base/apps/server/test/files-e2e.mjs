@@ -21,6 +21,12 @@ for (let i = 0; i < 5; i++) {
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
 const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
 const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
+const TENANT_EMAIL =
+  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
+const TENANT_PASSWORD =
+  process.env.SEED_TENANT_ADMIN_PASSWORD ??
+  process.env.SEED_USER_PASSWORD ??
+  "seed_pwd_2026";
 
 let failed = 0;
 const check = (name, ok, detail = "") => {
@@ -61,7 +67,18 @@ const admin = await request("POST", "/auth/sign-in", {
 const adminToken = admin.json?.accessToken;
 check("管理员登录", admin.status === 201 && Boolean(adminToken), `HTTP ${admin.status}`);
 
-const tenants = await request("GET", "/me/tenants", undefined, adminToken);
+const tenantAdmin = await request("POST", "/auth/sign-in", {
+  email: TENANT_EMAIL,
+  password: TENANT_PASSWORD,
+});
+const tenantToken = tenantAdmin.json?.accessToken;
+check(
+  "租户管理员登录",
+  tenantAdmin.status === 201 && Boolean(tenantToken),
+  `HTTP ${tenantAdmin.status}`,
+);
+
+const tenants = await request("GET", "/me/tenants", undefined, tenantToken);
 const tenantId = tenants.json?.[0]?.id;
 check("取得默认租户", Boolean(tenantId), tenantId ?? "");
 
@@ -72,7 +89,7 @@ const suffix = Date.now();
 const content = `file upload e2e ${suffix}`;
 const form = new FormData();
 form.append("file", new Blob([content], { type: "text/plain" }), `验收-${suffix}.txt`);
-const uploaded = await request("POST", `/t/${tenantId}/files`, form, adminToken);
+const uploaded = await request("POST", `/t/${tenantId}/files`, form, tenantToken);
 check("上传文件 201", uploaded.status === 201, `HTTP ${uploaded.status}`);
 const fileId = uploaded.json?.id;
 check("文件名正确", uploaded.json?.name === `验收-${suffix}.txt`, uploaded.json?.name ?? "");
@@ -82,19 +99,19 @@ check("checksum 为 64 位", uploaded.json?.checksum?.length === 64, uploaded.js
 
 const badType = new FormData();
 badType.append("file", new Blob(["<script>alert(1)</script>"], { type: "text/html" }), "x.html");
-const rejected = await request("POST", `/t/${tenantId}/files`, badType, adminToken);
+const rejected = await request("POST", `/t/${tenantId}/files`, badType, tenantToken);
 check("拒绝 HTML 上传 400", rejected.status === 400, `HTTP ${rejected.status}`);
 
 const empty = new FormData();
 empty.append("file", new Blob([], { type: "text/plain" }), "empty.txt");
-const emptyRes = await request("POST", `/t/${tenantId}/files`, empty, adminToken);
+const emptyRes = await request("POST", `/t/${tenantId}/files`, empty, tenantToken);
 check("拒绝空文件 400", emptyRes.status === 400, `HTTP ${emptyRes.status}`);
 
 const listed = await request(
   "GET",
   `/t/${tenantId}/files?keyword=${encodeURIComponent(`验收-${suffix}`)}`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("搜索到文件 200", listed.status === 200, `HTTP ${listed.status}`);
 check("列表总数 1", listed.json?.total === 1, `total=${listed.json?.total}`);
@@ -104,7 +121,7 @@ const docs = await request(
   "GET",
   `/t/${tenantId}/files?category=document&keyword=${encodeURIComponent(`验收-${suffix}`)}`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("文档分类可命中", docs.json?.total === 1, `total=${docs.json?.total}`);
 
@@ -112,7 +129,7 @@ const images = await request(
   "GET",
   `/t/${tenantId}/files?category=image&keyword=${encodeURIComponent(`验收-${suffix}`)}`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("图片分类为空", images.json?.total === 0, `total=${images.json?.total}`);
 
@@ -120,7 +137,7 @@ const downloaded = await request(
   "GET",
   `/t/${tenantId}/files/${fileId}/content`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("下载文件 200", downloaded.status === 200, `HTTP ${downloaded.status}`);
 check("下载内容一致", downloaded.text === content, downloaded.text.slice(0, 40));
@@ -187,7 +204,7 @@ const removed = await request(
   "DELETE",
   `/t/${tenantId}/files/${fileId}`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("管理员删除 204", removed.status === 204, `HTTP ${removed.status}`);
 
@@ -195,7 +212,7 @@ const afterDelete = await request(
   "GET",
   `/t/${tenantId}/files/${fileId}/content`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("删除后内容 404", afterDelete.status === 404, `HTTP ${afterDelete.status}`);
 
@@ -203,7 +220,7 @@ const missing = await request(
   "DELETE",
   `/t/${tenantId}/files/00000000-0000-4000-8000-000000000000`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("删除不存在文件 404", missing.status === 404, `HTTP ${missing.status}`);
 

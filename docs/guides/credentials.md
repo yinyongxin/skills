@@ -11,8 +11,11 @@
 | Redis（限流共享存储） | `localhost:46379` | - | `app_redis_pwd` |
 | Penpot（独立 `tools/penpot`） | `http://localhost:9001` | `dev@penpot.local` | `penpot_dev_pwd_2026` |
 | Grafana（可观测性，可选 profile） | `http://localhost:47111` | `admin` | `starter_grafana_2026` |
-| 应用登录（seed 用户） | `POST http://localhost:47100/starter/api/auth/sign-in` | `admin@example.com` | `seed_pwd_2026` |
+| 应用登录（平台超管） | `POST http://localhost:47100/starter/api/auth/sign-in` | `admin@example.com` | `seed_pwd_2026` |
+| 应用登录（默认租户管理员） | 同上 | `tenantadmin@example.com` | `seed_pwd_2026` |
 | 应用登录（演示账号） | 同上 | 见下方演示账号表 | `demo_pwd_2026` |
+
+> 严格模式：`admin@example.com` 只做平台超管，不属于任何租户；默认租户的业务由 `tenantadmin@example.com` 负责。邮箱、显示名、密码都可通过 `SEED_USER_*` / `SEED_TENANT_ADMIN_*` 环境变量覆盖。
 
 ### 演示账号（`pnpm --filter @starter/server db:seed:demo`）
 
@@ -55,9 +58,9 @@ pnpm --filter @starter/server db:cleanup:test-tenants -- --apply --purge-audit
 
 1. `cp .env.example .env`（模板仓库里 `.env` 不提交）；`DATABASE_URL` 用 `app_rw`——superuser 带 `BYPASSRLS`，会让 RLS 多租户兜底失效；`MIGRATE_DATABASE_URL` 用 bootstrap 账号（迁移/`migrate dev` 影子库需要）（见 `docs/deliverables/20261127-base-infra-rls/02-tech-design.md`）
 2. `docker compose up -d`（PostgreSQL + pgvector + Redis）；Penpot 单独启动：`pwsh -NoProfile -File tools/penpot/start.ps1`
-3. `pnpm --filter @starter/server prisma:generate`、`db:deploy`（按迁移文件建表）、`db:seed`（默认租户/角色/权限/套餐）；需要体验多场景账号时再跑 `db:seed:demo`
+3. `pnpm --filter @starter/server prisma:generate`、`db:deploy`（按迁移文件建表）、`db:seed`（默认租户/角色/权限/套餐 + 平台超管 + 默认租户管理员）；需要体验多场景账号时再跑 `db:seed:demo`
 4. `pnpm dev:server` / `pnpm dev:admin` 启动
-5. `pnpm --filter @starter/server test:e2e`（服务在跑时验证登录与租户边界；seed 密码可用 `SEED_USER_PASSWORD` 覆盖）
+5. `pnpm --filter @starter/server test:e2e`（服务在跑时验证登录与租户边界；平台超管用 `SEED_USER_PASSWORD`，租户管理员用 `SEED_TENANT_ADMIN_PASSWORD`）
 
 > **改了 `.env`（尤其 JWT_SECRET）必须重启服务**——env 在进程启动时读取，nest watch 只监听 TS 文件变化，不会因 .env 改动重启。
 

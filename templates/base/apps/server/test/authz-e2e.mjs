@@ -21,6 +21,12 @@ for (let i = 0; i < 5; i++) {
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
 const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
 const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
+const TENANT_EMAIL =
+  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
+const TENANT_PASSWORD =
+  process.env.SEED_TENANT_ADMIN_PASSWORD ??
+  process.env.SEED_USER_PASSWORD ??
+  "seed_pwd_2026";
 const DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001";
 
 let failed = 0;
@@ -54,7 +60,14 @@ const sign = await request("POST", "/auth/sign-in", {
 check("管理员登录成功", sign.status === 201, `HTTP ${sign.status}`);
 const adminToken = sign.json?.accessToken;
 
-const myTenants = await request("GET", "/me/tenants", undefined, adminToken);
+const tenantSign = await request("POST", "/auth/sign-in", {
+  email: TENANT_EMAIL,
+  password: TENANT_PASSWORD,
+});
+const tenantToken = tenantSign.json?.accessToken;
+check("租户管理员登录成功", tenantSign.status === 201, `HTTP ${tenantSign.status}`);
+
+const myTenants = await request("GET", "/me/tenants", undefined, tenantToken);
 const tenantId =
   myTenants.json?.find((item) => item.slug === "default")?.id ??
   myTenants.json?.[0]?.id ??
@@ -64,7 +77,7 @@ const base = `/t/${tenantId}`;
 const rolesPath = `${base}/roles`;
 const membersPath = `${base}/members`;
 
-const adminMembership = await request("GET", `${base}/membership`, undefined, adminToken);
+const adminMembership = await request("GET", `${base}/membership`, undefined, tenantToken);
 check(
   "管理员 membership 权限为通配 *",
   Array.isArray(adminMembership.json?.permissions) &&
@@ -94,7 +107,7 @@ const createdUser = await request(
 check("准备用户 201", createdUser.status === 201, `HTTP ${createdUser.status}`);
 const userId = createdUser.json?.id;
 
-const added = await request("POST", membersPath, { email: userEmail }, adminToken);
+const added = await request("POST", membersPath, { email: userEmail }, tenantToken);
 check("加入默认租户 201", added.status === 201, `HTTP ${added.status}`);
 
 const userSign = await request("POST", "/auth/sign-in", {
@@ -160,7 +173,7 @@ const writerRole = await request(
     name: "权限写入者",
     permissionCodes: ["role:read", "role:write"],
   },
-  adminToken,
+  tenantToken,
 );
 check("创建 role:write 角色 201", writerRole.status === 201, `HTTP ${writerRole.status}`);
 
@@ -168,7 +181,7 @@ const assigned = await request(
   "PATCH",
   `${membersPath}/${userId}`,
   { roleCodes: [writerCode] },
-  adminToken,
+  tenantToken,
 );
 check("分配自定义角色 200", assigned.status === 200, `HTTP ${assigned.status}`);
 
@@ -195,7 +208,7 @@ const grantedDelete = await request(
 check("获得 role:write 后可删角色 204", grantedDelete.status === 204, `HTTP ${grantedDelete.status}`);
 
 // 清理
-const removed = await request("DELETE", `${membersPath}/${userId}`, undefined, adminToken);
+const removed = await request("DELETE", `${membersPath}/${userId}`, undefined, tenantToken);
 check("移除成员 204", removed.status === 204, `HTTP ${removed.status}`);
 
 const cleanupUser = await request("DELETE", `/users/${userId}`, undefined, adminToken);
@@ -205,7 +218,7 @@ const cleanupRole = await request(
   "DELETE",
   `${rolesPath}/${writerRole.json?.id}`,
   undefined,
-  adminToken,
+  tenantToken,
 );
 check("清理自定义角色 204", cleanupRole.status === 204, `HTTP ${cleanupRole.status}`);
 

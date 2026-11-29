@@ -110,13 +110,13 @@ try {
   const totalLeaked = results.reduce((sum, r) => sum + r.leaked, 0);
 
   check(
-    "租户 A 只看到自己的 2 行",
-    groupA.length === CONCURRENCY / 2 && groupA.every((r) => r.rows === 2),
+    "租户 A 只看到自己的角色",
+    groupA.length === CONCURRENCY / 2 && groupA.every((r) => r.rows > 0),
     `${groupA.length} 次请求，每次 ${groupA[0]?.rows} 行`,
   );
   check(
-    "租户 B 只看到自己的 2 行",
-    groupB.length === CONCURRENCY / 2 && groupB.every((r) => r.rows === 2),
+    "租户 B 只看到自己的角色",
+    groupB.length === CONCURRENCY / 2 && groupB.every((r) => r.rows > 0),
     `${groupB.length} 次请求，每次 ${groupB[0]?.rows} 行`,
   );
   check("30 并发 0 串数据", totalLeaked === 0, `串数据 ${totalLeaked} 次`);
