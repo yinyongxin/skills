@@ -3090,6 +3090,190 @@
         ]
       }
     },
+    "/starter/api/me/assets/{kind}": {
+      "put": {
+        "operationId": "MeAssetsController_replace",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAssetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "上传 / 替换头像或背景图（multipart，字段名 file）",
+        "tags": [
+          "me"
+        ]
+      },
+      "delete": {
+        "operationId": "MeAssetsController_remove",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "删除头像或背景图，恢复默认",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/starter/api/assets/users/{userId}/{kind}": {
+      "get": {
+        "operationId": "PublicAssetsController_get",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "required": true,
+            "in": "query",
+            "description": "资产版本（updatedAt 的 36 进制）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exp",
+            "required": true,
+            "in": "query",
+            "description": "过期时间（Unix 秒）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sig",
+            "required": true,
+            "in": "query",
+            "description": "HMAC 签名",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "图片二进制内容"
+          },
+          "404": {
+            "description": "资产不存在或签名失效"
+          }
+        },
+        "summary": "读取用户头像 / 背景图（需签名 URL）",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
     "/starter/api/permissions": {
       "get": {
         "operationId": "PermissionsController_list",
@@ -4731,6 +4915,16 @@
             ],
             "nullable": true,
             "description": "平台管理员级别；非平台管理员为 null"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "头像地址（带签名，过期后重新请求 /me）"
+          },
+          "backgroundUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "个人背景图地址（带签名，过期后重新请求 /me）"
           }
         },
         "required": [
@@ -4738,7 +4932,9 @@
           "email",
           "displayName",
           "isPlatformAdmin",
-          "platformAdminLevel"
+          "platformAdminLevel",
+          "avatarUrl",
+          "backgroundUrl"
         ]
       },
       "UpdateProfileDto": {
@@ -4848,6 +5044,40 @@
           "createdAt",
           "lastActiveAt",
           "expiresAt"
+        ]
+      },
+      "UserAssetResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "avatar",
+              "background"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "带签名的只读图片地址"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number",
+            "description": "字节数"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "url",
+          "mimeType",
+          "size",
+          "updatedAt"
         ]
       },
       "PermissionResponseDto": {

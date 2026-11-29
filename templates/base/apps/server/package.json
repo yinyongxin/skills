@@ -26,6 +26,7 @@
     "test:rate-limit": "node test/rate-limit-e2e.mjs",
     "test:sessions": "node test/sessions-e2e.mjs",
     "test:files": "node test/files-e2e.mjs",
+    "test:assets": "node test/profile-assets-e2e.mjs",
     "test:provisioning": "node test/provisioning-e2e.mjs",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",

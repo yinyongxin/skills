@@ -56,6 +56,10 @@ export const API_ROUTES = {
   tenantRoleOptions: "/options",
   tenantPermissions: "/permissions",
   tenantFiles: "/files",
+  /** 当前用户头像 / 个人背景（/me/assets/:kind） */
+  meAssets: "/assets",
+  /** 签名读取用户图片（公开路由，必须带签名参数） */
+  assets: "/assets",
   /** 平台日志查询（Loki），平台管理员专用 */
   logs: "/logs",
   logsStats: "/logs/stats",

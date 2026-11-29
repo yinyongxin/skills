@@ -5,6 +5,8 @@ import {
 } from "@nestjs/common";
 import { PasswordHasher, SessionService } from "@nestjs/authentication";
 import { AuditContext } from "../audit/audit-context";
+import type { UserAssetKind } from "../generated/prisma/enums";
+import { AssetUrlService } from "./assets/asset-url.service";
 import type { ChangePasswordDto } from "./dto/change-password.dto";
 import type { MeResponseDto } from "./dto/me-response.dto";
 import type { UpdateProfileDto } from "./dto/update-profile.dto";
@@ -24,12 +26,24 @@ export class MeService {
     private readonly users: UsersRepository,
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionService,
+    private readonly assetUrls: AssetUrlService,
   ) {}
 
   async getProfile(userId: string): Promise<MeResponseDto> {
     const profile = await this.users.findProfile(userId);
     if (!profile) throw new NotFoundException("用户不存在");
-    return profile;
+
+    const { assets, ...rest } = profile;
+    const urlFor = (kind: UserAssetKind): string | null => {
+      const asset = assets.find((item) => item.kind === kind);
+      return asset ? this.assetUrls.build(userId, kind, asset.updatedAt) : null;
+    };
+
+    return {
+      ...rest,
+      avatarUrl: urlFor("avatar"),
+      backgroundUrl: urlFor("background"),
+    };
   }
 
   tenants(userId: string) {

@@ -8,6 +8,7 @@ import { PasswordHasher } from "@nestjs/authentication";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "../generated/prisma/client";
 import { AuditContext } from "../audit/audit-context";
+import { UserAssetsService } from "./assets/user-assets.service";
 import { UsersRepository, type UserRow } from "./repositories/users.repository";
 import type { CreateUserDto } from "./dto/create-user.dto";
 import type { QueryUsersDto } from "./dto/query-users.dto";
@@ -26,7 +27,10 @@ const toDto = (row: UserRow): UserResponseDto => ({
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly users: UsersRepository) {}
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly userAssets: UserAssetsService,
+  ) {}
 
   async list(query: QueryUsersDto): Promise<UserListResponseDto> {
     const page = query.page ?? 1;
@@ -92,6 +96,7 @@ export class UsersService {
 
     const before = await this.get(id);
     AuditContext.setBefore(before);
+    await this.userAssets.removeAll(id);
     await this.users.remove(id);
   }
 }

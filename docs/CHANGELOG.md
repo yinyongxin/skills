@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **用户头像 / 个人背景**：新增 `user_assets`（用户级全局表）与 `/me/assets/:kind` 上传 / 删除；只收 PNG/JPEG/WebP 并校验文件头，头像 2MB、背景 8MB；读取走 HMAC 签名 URL（`/assets/users/:userId/:kind`），换图后旧 URL 立即失效；`/me` 返回 `avatarUrl` / `backgroundUrl`，用户菜单与账号设置展示，不开放静态目录
 - **生产文件存储持久化**：`docker-compose.prod.yml` 将 `/app/storage/files` 挂到 `starter-prod-files` 卷，重建容器不丢上传文件；同步生产 env 示例与 files README
 - **导航权限规则**：`NavNode.permission` 收紧为共享包的 `PermissionCode`，并新增 `permissions.all` / `permissions.any` 表达多权限语义；菜单只能引用已定义权限点，写错 code 直接 typecheck 失败
 - **文件分类规范**：管理端固定 `routes / features / components / query / stores / lib`，服务端按模块 + `dto / repositories / guards / decorators / interceptors` 分层；新增文件先选类别，没有合适目录先建目录 + README，禁止堆在 `src` 根、`lib` 或 `utils`

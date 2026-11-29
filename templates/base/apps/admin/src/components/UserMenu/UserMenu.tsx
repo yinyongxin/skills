@@ -58,7 +58,12 @@ export const UserMenu = ({
       <Menu.Target>
         <UnstyledButton className={classes[variant]} aria-label={`用户菜单：${user.name}`}>
           <Group gap="sm" wrap="nowrap" justify={iconOnly ? "center" : undefined}>
-            <Avatar size={compact || iconOnly ? "sm" : "md"} radius="xl" color="blue">
+            <Avatar
+              size={compact || iconOnly ? "sm" : "md"}
+              radius="xl"
+              color="blue"
+              src={user.avatarUrl ?? undefined}
+            >
               {initial}
             </Avatar>
             {!iconOnly && (
@@ -83,7 +88,7 @@ export const UserMenu = ({
       <Menu.Dropdown>
         <div className={classes.dropdownHeader}>
           <Group gap="sm" wrap="nowrap">
-            <Avatar radius="xl" color="blue">
+            <Avatar radius="xl" color="blue" src={user.avatarUrl ?? undefined}>
               {initial}
             </Avatar>
             <div style={{ minWidth: 0 }}>

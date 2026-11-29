@@ -41,6 +41,7 @@
 | 生产容器 | `/app/storage/files`，挂载 Docker 卷 `starter-prod-files` | PostgreSQL `files` 表 |
 
 - 磁盘上的对象 key 形如 `tenantId/年/月/uuid`，不包含原始文件名
+- 用户头像 / 背景存放在同一根目录下的 `users/{userId}/{kind}/uuid`，由 `users/assets` 管理
 - 原始文件名、MIME、大小、SHA-256、上传人存在 `files` 表
 - 下载必须走鉴权接口 `/t/:tenantId/files/:id/content`，没有公开静态文件 URL
 - 换 S3 / OSS 时实现新的 `FileStorage` 并替换 `files.module.ts` 的 provider，数据库与接口不变

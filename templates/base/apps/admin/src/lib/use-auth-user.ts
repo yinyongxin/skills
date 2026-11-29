@@ -13,7 +13,7 @@ export const useAuthUser = () => {
   const roleLabel = me?.isPlatformAdmin ? "平台管理员" : "租户成员";
 
   return {
-    user: { name, email, roleLabel },
+    user: { name, email, roleLabel, avatarUrl: me?.avatarUrl ?? null },
     onLogout: () => {
       authStore.clear();
       queryClient.clear();

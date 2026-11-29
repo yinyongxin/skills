@@ -77,6 +77,7 @@ export class UsersRepository {
         email: true,
         displayName: true,
         platformAdmin: { select: { level: true } },
+        assets: { select: { kind: true, updatedAt: true } },
       },
     });
     if (!row) return null;
@@ -87,6 +88,7 @@ export class UsersRepository {
       displayName: row.displayName,
       isPlatformAdmin: Boolean(row.platformAdmin),
       platformAdminLevel: row.platformAdmin?.level ?? null,
+      assets: row.assets,
     };
   }
 

@@ -142,3 +142,14 @@ export const filesConfig = registerAs("files", () => ({
   dir: process.env.FILES_DIR ?? "./storage/files",
   maxSizeMb: Number(process.env.FILES_MAX_SIZE_MB ?? 20),
 }));
+
+/** 用户头像 / 个人背景：签名 URL、有效期与大小上限 */
+export const assetsConfig = registerAs("assets", () => ({
+  signingSecret:
+    process.env.ASSETS_SIGNING_SECRET ??
+    process.env.JWT_SECRET ??
+    "dev_asset_secret_change_me_at_least_32_bytes",
+  urlTtlSeconds: Number(process.env.ASSETS_URL_TTL_SECONDS ?? 604800),
+  avatarMaxSizeMb: Number(process.env.ASSETS_AVATAR_MAX_SIZE_MB ?? 2),
+  backgroundMaxSizeMb: Number(process.env.ASSETS_BACKGROUND_MAX_SIZE_MB ?? 8),
+}));

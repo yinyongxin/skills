@@ -7,6 +7,8 @@ export interface UserInfo {
   name: string;
   email: string;
   roleLabel?: string;
+  /** 头像地址（/me 返回的签名 URL）；为空时显示姓名首字 */
+  avatarUrl?: string | null;
 }
 
 export interface UserMenuProps {

@@ -13,6 +13,7 @@ const GLOBAL_MODELS = new Set([
   "User",
   "UserTenant",
   "UserSession",
+  "UserAsset",
   "Permission",
   "PlatformAdmin",
   "Plan",

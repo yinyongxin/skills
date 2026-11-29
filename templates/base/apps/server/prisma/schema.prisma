@@ -49,3 +49,9 @@ enum AuditResult {
   success
   failure
 }
+
+/// 用户级图片资产类型
+enum UserAssetKind {
+  avatar
+  background
+}

@@ -16,8 +16,27 @@ model User {
   platformAdmin    PlatformAdmin?
   sessions         UserSession[]
   uploadedFiles    StoredFile[]    @relation("FileUploads")
+  assets           UserAsset[]
 
   @@map("users")
+}
+
+/// 用户级图片资产：头像 / 个人背景。内容由 FileStorage 保存，元数据在此。
+/// 不属于租户，任何已登录用户只能读写自己的记录；读取走带签名的受控图片端点。
+model UserAsset {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       UserAssetKind
+  storageKey String        @unique @db.VarChar(255)
+  mimeType   String        @db.VarChar(127)
+  size       Int
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, kind])
+  @@index([userId])
+  @@map("user_assets")
 }
 
 /// 用户-租户关联（多对多）：一个自然人可属于多个租户，每个租户有独立状态。
