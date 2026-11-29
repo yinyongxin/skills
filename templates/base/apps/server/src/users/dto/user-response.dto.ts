@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import type { UserStatus } from "./query-users.dto";
 
+export class UserRoleDto {
+  @ApiProperty({ format: "uuid" })
+  id!: string;
+
+  @ApiProperty({ example: "admin" })
+  code!: string;
+
+  @ApiProperty({ example: "管理员" })
+  name!: string;
+}
+
 export class UserResponseDto {
   @ApiProperty()
   id!: string;
@@ -14,8 +25,8 @@ export class UserResponseDto {
   @ApiProperty({ enum: ["active", "disabled"] })
   status!: UserStatus;
 
-  @ApiProperty({ description: "所属租户数量" })
-  tenantCount!: number;
+  @ApiProperty({ type: [UserRoleDto] })
+  roles!: UserRoleDto[];
 
   @ApiProperty()
   createdAt!: string;

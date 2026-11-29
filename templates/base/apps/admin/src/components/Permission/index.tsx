@@ -1,1 +1,1 @@
-export { Can, PermissionGate, PlatformAdminGate } from "./Permission";
+export { Can, PermissionGate } from "./Permission";

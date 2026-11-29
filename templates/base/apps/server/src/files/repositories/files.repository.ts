@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client";
+import { PrismaService } from "../../prisma/prisma.service";
 import type { FileCategory, QueryFilesDto } from "../dto/query-files.dto";
 
 const DOCUMENT_MIME_TYPES = [
@@ -45,15 +46,12 @@ const uploadedBySelect = {
 
 @Injectable()
 export class FilesRepository {
-  async list(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    query: QueryFilesDto,
-  ) {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(query: QueryFilesDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
     const where: Prisma.StoredFileWhereInput = {
-      tenantId,
       ...(query.keyword
         ? { originalName: { contains: query.keyword, mode: "insensitive" } }
         : {}),
@@ -61,8 +59,8 @@ export class FilesRepository {
     };
 
     const [total, rows] = await Promise.all([
-      tx.storedFile.count({ where }),
-      tx.storedFile.findMany({
+      this.prisma.storedFile.count({ where }),
+      this.prisma.storedFile.findMany({
         where,
         include: { uploadedBy: uploadedBySelect },
         orderBy: { createdAt: "desc" },
@@ -74,25 +72,22 @@ export class FilesRepository {
     return { total, rows, page, pageSize };
   }
 
-  findById(tx: Prisma.TransactionClient, tenantId: string, id: string) {
-    return tx.storedFile.findFirst({
-      where: { id, tenantId },
+  findById(id: string) {
+    return this.prisma.storedFile.findUnique({
+      where: { id },
       include: { uploadedBy: uploadedBySelect },
     });
   }
 
-  create(
-    tx: Prisma.TransactionClient,
-    data: Prisma.StoredFileUncheckedCreateInput,
-  ) {
-    return tx.storedFile.create({
+  create(data: Prisma.StoredFileUncheckedCreateInput) {
+    return this.prisma.storedFile.create({
       data,
       include: { uploadedBy: uploadedBySelect },
     });
   }
 
-  async remove(tx: Prisma.TransactionClient, tenantId: string, id: string) {
-    const result = await tx.storedFile.deleteMany({ where: { id, tenantId } });
+  async remove(id: string) {
+    const result = await this.prisma.storedFile.deleteMany({ where: { id } });
     return result.count > 0;
   }
 }

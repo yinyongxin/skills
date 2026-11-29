@@ -19,7 +19,7 @@ import { UsersRepository } from "./repositories/users.repository";
 /**
  * 当前用户自助服务：个人资料与密码。
  *
- * 与平台用户管理（UsersService）区分：
+ * 与成员管理（UsersService）区分：
  * - 只能操作当前登录用户
  * - 不修改邮箱 / 状态 / 角色
  * - 修改密码必须验证旧密码
@@ -49,10 +49,6 @@ export class MeService {
       avatarUrl: urlFor("avatar"),
       backgroundUrl: urlFor("background"),
     };
-  }
-
-  tenants(userId: string) {
-    return this.users.findTenants(userId);
   }
 
   async updateProfile(
@@ -96,7 +92,7 @@ export class MeService {
     await this.users.update(userId, {
       passwordHash: await this.hasher.hash(input.newPassword),
     });
-    // 改密后吊销所有服务端会话与刷新令牌，旧 JWT / refresh token 立即失效
+    // 改密后吊销所有会话与刷新令牌，旧 JWT / refresh token 立即失效
     await this.sessions.revokeAll(userId);
     await this.tokens.revokeAll(userId);
   }

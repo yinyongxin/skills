@@ -87,7 +87,7 @@ const toRow = (entry: LogEntryDto): LogRow => ({
 
 const labels: DataTableLabels = {
   ...dataTableLabels,
-  searchPlaceholder: "搜索路径或关键词，如 /api/tenants、error",
+  searchPlaceholder: "搜索路径或关键词，如 /api/files、error",
   search: "搜索",
   moreFilters: "更多筛选",
   applyFilters: "应用筛选",

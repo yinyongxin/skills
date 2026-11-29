@@ -156,7 +156,6 @@ export class LogsService {
     // structured metadata 过滤：精确匹配，不做全文
     if (dto.traceId) query += ` | traceId=${quote(dto.traceId)}`;
     if (dto.userId) query += ` | userId=${quote(dto.userId)}`;
-    if (dto.tenantId) query += ` | tenantId=${quote(dto.tenantId)}`;
     return query;
   }
 
@@ -234,7 +233,6 @@ export class LogsService {
               asString(parsed.requestId) ??
               asString(req?.id),
             userId: asString(metadata?.userId) ?? asString(parsed.userId),
-            tenantId: asString(metadata?.tenantId) ?? asString(parsed.tenantId),
             method: asString(req?.method),
             path: asString(req?.url) ?? asString(parsed.path),
             statusCode: asNumber(res?.statusCode),

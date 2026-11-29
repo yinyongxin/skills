@@ -1,14 +1,14 @@
 import { Module } from "@nestjs/common";
-import { TenancyCoreModule } from "../tenancy/tenancy-core.module";
-import { TenantFilesController } from "./files.controller";
+import { AuthModule } from "../auth/auth.module";
+import { FilesController } from "./files.controller";
 import { FilesService } from "./files.service";
 import { FilesRepository } from "./repositories/files.repository";
 import { UploadModule } from "./upload/upload.module";
 
-/** 租户文件（`/t/:tenantId/files`）：元数据 + 内容存储 */
+/** 文件库（/files）：元数据 + 内容存储 */
 @Module({
-  imports: [TenancyCoreModule, UploadModule],
-  controllers: [TenantFilesController],
+  imports: [AuthModule, UploadModule],
+  controllers: [FilesController],
   providers: [FilesService, FilesRepository],
   exports: [FilesService],
 })

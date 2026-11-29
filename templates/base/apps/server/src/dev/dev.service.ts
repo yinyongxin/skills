@@ -32,16 +32,10 @@ export interface DevServiceInfo {
 
 const PROBE_TIMEOUT_MS = 1200;
 
-/** 与 `prisma/seed-demo.ts` 保持一致；仅开发导航页展示 */
+/** 与 `dev/demo-seed.ts` 保持一致；仅开发导航页展示 */
 const DEMO_ACCOUNTS = [
-  { label: "演示超管", value: "demo.platform@example.com" },
-  { label: "演示运维", value: "demo.ops@example.com" },
-  { label: "租户管理员", value: "demo.tenantadmin@example.com" },
-  { label: "普通成员", value: "demo.member@example.com" },
-  { label: "文件角色", value: "demo.files@example.com" },
-  { label: "多租户", value: "demo.multi@example.com" },
-  { label: "停用成员", value: "demo.suspended@example.com" },
-  { label: "禁用账号", value: "demo.disabled@example.com" },
+  { label: "演示管理员", value: "demo.admin@example.com" },
+  { label: "演示成员", value: "demo.member@example.com" },
 ] as const;
 
 const probeHttp = async (url: string, timeoutMs = PROBE_TIMEOUT_MS): Promise<boolean> => {
@@ -111,12 +105,6 @@ export class DevService {
     const penpotPassword = this.config.getOrThrow<string>("dev.penpotPassword");
     const seedUserEmail = this.config.getOrThrow<string>("dev.seedUserEmail");
     const seedUserPassword = this.config.getOrThrow<string>("dev.seedUserPassword");
-    const seedTenantAdminEmail = this.config.getOrThrow<string>(
-      "dev.seedTenantAdminEmail",
-    );
-    const seedTenantAdminPassword = this.config.getOrThrow<string>(
-      "dev.seedTenantAdminPassword",
-    );
     const demoUserPassword = this.config.getOrThrow<string>("dev.demoUserPassword");
     const swaggerEnabled = this.config.getOrThrow<boolean>("app.swaggerEnabled");
 
@@ -169,10 +157,8 @@ export class DevService {
         url: base(port),
         links: serverLinks,
         credentials: [
-          { label: "平台超管", value: seedUserEmail },
-          { label: "平台密码", value: seedUserPassword },
-          { label: "租户管理员", value: seedTenantAdminEmail },
-          { label: "租户密码", value: seedTenantAdminPassword },
+          { label: "管理员", value: seedUserEmail },
+          { label: "管理员密码", value: seedUserPassword },
           ...DEMO_ACCOUNTS.map((account) => ({
             label: account.label,
             value: account.value,

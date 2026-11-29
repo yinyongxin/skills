@@ -1,13 +1,13 @@
 import { PageShell } from "@/components/PageShell";
-import { PlatformAdminGate } from "@/components/Permission";
+import { PermissionGate } from "@/components/Permission";
+import { PERMISSIONS } from "@starter/shared";
 import { PermissionsContent } from "./PermissionsContent";
 
-/** 权限管理 页：页面壳（PageShell）+ 可复用内容（PermissionsContent）。 */
+/** 权限点目录：只读，由后端 seed / 迁移维护 */
 export const PermissionsPage = () => (
-  <PageShell title="权限管理" description="查看全局权限点定义（由后端 seed / 迁移维护）">
-    <PlatformAdminGate>
+  <PageShell title="权限点" description="查看后端定义的权限点目录">
+    <PermissionGate permission={PERMISSIONS.roleRead}>
       <PermissionsContent />
-    </PlatformAdminGate>
+    </PermissionGate>
   </PageShell>
 );
-

@@ -3,16 +3,14 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PasswordHasher } from "@nestjs/authentication";
 import { resolve } from "node:path";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
-import { DEFAULT_TENANT_ID } from "../../../packages/shared/src/index";
-import { ensureTenantRoles } from "../src/tenants/provisioning/ensure-roles";
+import { PERMISSIONS, ROLES } from "../../../packages/shared/src/index";
 
 /**
- * seed 只负责初始业务数据（默认租户/角色/权限点/套餐），不负责表结构，也不负责已有数据演进。
- * 结构变更走 prisma migrate；已有数据变更（如权限点 code 调整）走显式数据迁移。
- * upsert 的 update 只覆盖展示字段，不覆盖 code / isSystem 等标识或控制字段。
+ * seed 只负责初始业务数据（权限点 / 角色 / 管理员），不负责表结构。
+ * 单租户部署：一个部署一个组织，不再创建租户或成员关系。
  */
 
-// 从项目根加载 .env（本文件在 apps/server/prisma/，根在上三级），保证从任意子目录运行都能连库
+// 从项目根加载 .env（本文件在 apps/server/prisma/，根在上三级）
 config({ path: resolve(__dirname, "../../../.env") });
 
 const prisma = new PrismaClient({
@@ -21,34 +19,34 @@ const prisma = new PrismaClient({
   }),
 });
 
-
-// 默认租户 slug。单租户部署只建这一个租户；多对多关系下用户通过 UserTenant 关联进来。
-const DEFAULT_TENANT_SLUG = "default";
-
-// 严格模式：平台超管只负责平台，不属于任何租户。
-const PLATFORM_ADMIN = {
-  authSubject: "seed-platform-admin",
+const ADMIN = {
+  authSubject: "seed-admin",
   email: process.env.SEED_USER_EMAIL ?? "admin@example.com",
   displayName: process.env.SEED_USER_DISPLAY_NAME ?? "系统管理员",
   password: process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026",
 } as const;
 
-// 默认租户管理员：单独账号，负责默认租户内的业务。
-const TENANT_ADMIN = {
-  authSubject: "seed-tenant-admin",
-  email: process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com",
-  displayName: process.env.SEED_TENANT_ADMIN_DISPLAY_NAME ?? "租户管理员",
-  password:
-    process.env.SEED_TENANT_ADMIN_PASSWORD ??
-    process.env.SEED_USER_PASSWORD ??
-    "seed_pwd_2026",
-} as const;
+const PERMISSION_DEFS = [
+  { code: PERMISSIONS.userRead, name: "查看成员" },
+  { code: PERMISSIONS.userWrite, name: "管理成员" },
+  { code: PERMISSIONS.roleRead, name: "查看角色" },
+  { code: PERMISSIONS.roleWrite, name: "管理角色" },
+  { code: PERMISSIONS.fileRead, name: "查看文件" },
+  { code: PERMISSIONS.fileWrite, name: "上传/删除文件" },
+  { code: PERMISSIONS.knowledgeRead, name: "查看知识库" },
+  { code: PERMISSIONS.knowledgeWrite, name: "管理知识库" },
+  { code: PERMISSIONS.replayRead, name: "查看动线回放" },
+  { code: PERMISSIONS.replayWrite, name: "管理动线回放" },
+  { code: PERMISSIONS.auditRead, name: "查看审计日志" },
+  { code: PERMISSIONS.logRead, name: "查看运行日志" },
+] as const;
 
-// 内置角色 + 权限模板见 src/tenants/provisioning/role-templates.ts，seed 与新建租户共用。
-
-const PLANS = [
-  { code: "free", name: "免费版", description: "基础功能" },
-  { code: "pro", name: "专业版", description: "全部功能" },
+const MEMBER_PERMISSIONS = [
+  PERMISSIONS.userRead,
+  PERMISSIONS.roleRead,
+  PERMISSIONS.fileRead,
+  PERMISSIONS.knowledgeRead,
+  PERMISSIONS.replayRead,
 ] as const;
 
 /**
@@ -65,10 +63,7 @@ async function ensureRuntimeSchemaUsage() {
     adapter: new PrismaPg({ connectionString: adminUrl }),
   });
   try {
-    // migrate reset 会重建 schema，init-db.sql 不会再跑；这里把运行时账号的权限补齐
-    await admin.$executeRawUnsafe(
-      `GRANT USAGE ON SCHEMA public TO ${quoted}`,
-    );
+    await admin.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO ${quoted}`);
     await admin.$executeRawUnsafe(
       `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quoted}`,
     );
@@ -86,25 +81,16 @@ async function ensureRuntimeSchemaUsage() {
   }
 }
 
-type SeedUserSpec = {
-  authSubject: string;
-  email: string;
-  displayName: string;
-  password: string;
-};
-
 async function ensureUser(
   tx: Prisma.TransactionClient,
-  spec: SeedUserSpec,
-  hasher: PasswordHasher,
-) {
+  spec: { authSubject: string; email: string; displayName: string; password: string },
+): Promise<{ id: string }> {
+  const hasher = new PasswordHasher();
   const existing = await tx.user.findUnique({
     where: { email: spec.email },
     select: { passwordHash: true },
   });
-  // seed 幂等 ≠ 回滚密码：已有账号保留原密码哈希，避免每次启动重跑 scrypt
-  const passwordHash =
-    existing?.passwordHash ?? (await hasher.hash(spec.password));
+  const passwordHash = existing?.passwordHash ?? (await hasher.hash(spec.password));
 
   return tx.user.upsert({
     where: { email: spec.email },
@@ -119,81 +105,62 @@ async function ensureUser(
   });
 }
 
-async function removeTenantMembership(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  userId: string,
-): Promise<void> {
-  const roles = await tx.role.findMany({
-    where: { tenantId },
-    select: { id: true },
-  });
-  await tx.userRole.deleteMany({
-    where: { userId, roleId: { in: roles.map((role) => role.id) } },
-  });
-  await tx.userTenant.deleteMany({ where: { userId, tenantId } });
-}
-
 async function main() {
   await ensureRuntimeSchemaUsage();
+
   await prisma.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${DEFAULT_TENANT_ID}, true)`;
-      // 默认租户
-      const tenant = await tx.tenant.upsert({
-        where: { id: DEFAULT_TENANT_ID },
-        update: { deletedAt: null },
-        create: { id: DEFAULT_TENANT_ID, slug: DEFAULT_TENANT_SLUG, name: "默认租户" },
-      });
-
-      // 权限点 + 内置角色（与新建租户共用模板）
-      const { adminRoleId } = await ensureTenantRoles(tx, tenant.id);
-
-      const hasher = new PasswordHasher();
-
-      // 平台超管：只负责平台，不属于任何租户
-      const platformUser = await ensureUser(tx, PLATFORM_ADMIN, hasher);
-      await removeTenantMembership(tx, tenant.id, platformUser.id);
-      await tx.platformAdmin.upsert({
-        where: { userId: platformUser.id },
-        update: { level: "super" },
-        create: { userId: platformUser.id, level: "super" },
-      });
-
-      // 默认租户管理员：独立账号，负责默认租户业务
-      const tenantAdmin = await ensureUser(tx, TENANT_ADMIN, hasher);
-      await tx.platformAdmin.deleteMany({ where: { userId: tenantAdmin.id } });
-      await tx.userTenant.upsert({
-        where: {
-          userId_tenantId: { userId: tenantAdmin.id, tenantId: tenant.id },
-        },
-        update: { status: "active" },
-        create: { userId: tenantAdmin.id, tenantId: tenant.id, status: "active" },
-      });
-      if (adminRoleId) {
-        await tx.userRole.upsert({
-          where: {
-            userId_roleId: { userId: tenantAdmin.id, roleId: adminRoleId },
-          },
-          update: {},
-          create: { userId: tenantAdmin.id, roleId: adminRoleId },
+      const permissions = new Map<string, string>();
+      for (const def of PERMISSION_DEFS) {
+        const row = await tx.permission.upsert({
+          where: { code: def.code },
+          update: { name: def.name },
+          create: { code: def.code, name: def.name },
+          select: { id: true },
         });
+        permissions.set(def.code, row.id);
       }
 
-      // 套餐
-      for (const p of PLANS) {
-        await tx.plan.upsert({
-          where: { code: p.code },
-          update: { name: p.name, description: p.description },
-          create: { code: p.code, name: p.name, description: p.description },
-        });
-      }
+      const adminRole = await tx.role.upsert({
+        where: { code: ROLES.admin },
+        update: { name: "管理员", isSystem: true },
+        create: { code: ROLES.admin, name: "管理员", isSystem: true },
+        select: { id: true },
+      });
+      const memberRole = await tx.role.upsert({
+        where: { code: ROLES.member },
+        update: { name: "普通成员", isSystem: true },
+        create: { code: ROLES.member, name: "普通成员", isSystem: true },
+        select: { id: true },
+      });
 
+      await tx.rolePermission.deleteMany({
+        where: { roleId: { in: [adminRole.id, memberRole.id] } },
+      });
+      await tx.rolePermission.createMany({
+        data: [
+          ...[...permissions.values()].map((permissionId) => ({
+            roleId: adminRole.id,
+            permissionId,
+          })),
+          ...MEMBER_PERMISSIONS.map((code) => ({
+            roleId: memberRole.id,
+            permissionId: permissions.get(code)!,
+          })).filter((item) => Boolean(item.permissionId)),
+        ],
+      });
+
+      const admin = await ensureUser(tx, ADMIN);
+      await tx.userRole.deleteMany({ where: { userId: admin.id } });
+      await tx.userRole.create({
+        data: { userId: admin.id, roleId: adminRole.id },
+      });
     },
     { maxWait: 5_000, timeout: 30_000 },
   );
+
   console.log(
-    "seed 完成：默认租户、内置角色、权限点、套餐、平台超管与默认租户管理员已就绪",
+    `seed 完成：权限点、内置角色（${ROLES.admin}/${ROLES.member}）与管理员 ${ADMIN.email} 已就绪`,
   );
 }
 

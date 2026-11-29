@@ -5,36 +5,30 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { PrismaService } from "../prisma/prisma.service";
 import {
   countAuditLogs,
   createAuditAdminClient,
-  deleteTestTenants,
-  findTestTenants,
   purgeAuditLogs,
-  type TestTenant,
 } from "./db-cleanup";
 
 export type CleanupAction = "preview" | "test-tenants" | "audit-logs";
 
 export interface CleanupResult {
   action: CleanupAction;
-  tenants: { id: string; name: string; slug: string; deletedAt: string | null }[];
-  auditLogs: number;
+  /** 兼容旧开发页：单租户下没有测试租户可清理 */
+  tenants: [];
   removedTenants: number;
+  auditLogs: number;
   purgedAuditLogs: number;
 }
 
-/** 开发面板数据库维护：预览/清理测试租户、清空审计日志。 */
+/** 开发面板数据库维护：统计 / 清空审计日志（单租户，无测试租户清理） */
 @Injectable()
 export class DbCleanupService {
   private readonly migrateUrl: string;
   private running = false;
 
-  constructor(
-    private readonly prisma: PrismaService,
-    config: ConfigService,
-  ) {
+  constructor(config: ConfigService) {
     this.migrateUrl = config.get<string>("database.migrateUrl") ?? "";
   }
 
@@ -47,39 +41,26 @@ export class DbCleanupService {
         "需要配置 MIGRATE_DATABASE_URL 才能统计/清空 audit_logs",
       );
     }
+    if (!["preview", "test-tenants", "audit-logs"].includes(action)) {
+      throw new BadRequestException(`未知清理动作：${String(action)}`);
+    }
 
     this.running = true;
     const admin = createAuditAdminClient(this.migrateUrl);
     try {
-      const tenants = await findTestTenants(this.prisma);
       const auditLogs = await countAuditLogs(admin);
-
-      let removedTenants = 0;
-      let purgedAuditLogs = 0;
-
-      if (action === "test-tenants") {
-        removedTenants = await deleteTestTenants(this.prisma, tenants);
-      } else if (action === "audit-logs") {
-        purgedAuditLogs = await purgeAuditLogs(admin);
-      } else if (action !== "preview") {
-        throw new BadRequestException(`未知清理动作：${String(action)}`);
-      }
-
+      const purgedAuditLogs =
+        action === "audit-logs" ? await purgeAuditLogs(admin) : 0;
       return {
         action,
-        tenants: tenants.map((tenant: TestTenant) => ({
-          id: tenant.id,
-          name: tenant.name,
-          slug: tenant.slug,
-          deletedAt: tenant.deletedAt?.toISOString() ?? null,
-        })),
+        tenants: [],
+        removedTenants: 0,
         auditLogs,
-        removedTenants,
         purgedAuditLogs,
       };
     } finally {
-      await admin.$disconnect();
       this.running = false;
+      await admin.$disconnect();
     }
   }
 }

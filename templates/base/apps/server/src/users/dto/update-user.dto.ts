@@ -1,5 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
+  ArrayUnique,
+  IsArray,
   IsEmail,
   IsIn,
   IsOptional,
@@ -34,4 +36,11 @@ export class UpdateUserDto {
   @IsOptional()
   @IsIn(USER_STATUSES)
   status?: UserStatus;
+
+  @ApiPropertyOptional({ type: [String], description: "整组替换角色 code" })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  roleCodes?: string[];
 }

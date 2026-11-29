@@ -1,27 +1,23 @@
-# lib — 前端基础设施
+# lib
 
 ## 职责
 
-放与业务无关的全局工具：认证存储、API 客户端配置、Provider 封装等；Query 与 Zustand 分别在 `src/query`、`src/stores`。
+管理端与框架/后端交互的基础设施：认证跳转、API 客户端、当前用户、权限判断、导航。
 
 ## 文件索引
 
 | 文件 | 作用 |
 | --- | --- |
-| `auth.ts` | token / 邮箱的本地存储与登录态判断 |
-| `api-client.ts` | 配置 OpenAPI 生成客户端：baseUrl、Bearer 注入、401 跳登录 |
-| `api-error.ts` | 从生成客户端错误体提取可展示的 message（string / string[]） |
-| `me.tsx` | `MeProvider` / `useMe()`：用 Query 加载 `/me`，提供平台管理员标记 |
-| `permissions.tsx` | `TenantPermissionsProvider` / `usePermissions()`：用 Query 加载指定租户 membership 与权限并集 |
-| `tenant.tsx` | `TenantProvider` / `useTenant()`：租户列表用 Query，当前选中的 tenantId 用 Zustand |
-| `navigation.ts` | `NAV_TREE` / `useNavigation()`：管理端导航唯一数据源与权限过滤（平台专属 / 租户权限点） |
+| `api-client.ts` | 生成客户端配置：`credentials: "include"`，401 跳统一登录 |
+| `auth-url.ts` | 认证服务地址与登录 / 退出 URL |
+| `me.tsx` | `/me` Query Provider（角色、权限、头像） |
+| `permissions.tsx` | 读取 `/me` 权限并做 `can()` 判断 |
+| `navigation.ts` | 唯一导航树 `NAV_TREE` 与权限过滤 |
+| `use-auth-user.ts` | 用户菜单数据与退出登录 |
+| `api-error.ts` | 接口错误文案 |
 
-## 注意事项
+## 约束
 
-- **服务端数据用 TanStack Query**：`/me`、租户列表、权限、后续列表/详情；Query Key 带租户维度
-- **客户端状态用 Zustand**：当前选中的租户、布局模式、Modal/侧栏等 UI 状态；不要把接口数据复制进 store
-- 导航 `NavNode.permission` 类型是 `PermissionCode`，只能引用 `packages/shared` 已定义的权限点；需要多权限时用 `NavNode.permissions.all` / `.any` 显式表达语义，不要用裸 `string[]`
-- 登录成功与退出会 `queryClient.clear()`，避免换账号复用上一个用户的缓存
-- `api-client.ts` 是**副作用模块**：在应用入口 `import "./lib/api-client"` 一次即可，不要重复导入。
-- 401 跳转使用 `window.location`，避免依赖路由实例。
-- 生产环境 token 建议放 httpOnly cookie；当前模板用 localStorage 便于演示。
+- 浏览器不再保存 token；会话是 httpOnly Cookie
+- 权限只来自 `/me`，不要在前端自己拼角色权限
+- 新增导航项先改 `NAV_TREE`，三种布局自动同步

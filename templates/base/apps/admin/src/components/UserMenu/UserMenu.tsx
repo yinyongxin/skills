@@ -20,8 +20,6 @@ import {
 } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { LAYOUT_MODES, useOptionalLayoutMode } from "@/components/LayoutMode";
-import { TenantMenu } from "@/components/TenantSwitcher";
-import { useTenant } from "@/lib/tenant";
 import classes from "./UserMenu.module.css";
 import type { UserInfo, UserMenuProps } from "./types";
 
@@ -48,7 +46,6 @@ export const UserMenu = ({
 }: UserMenuProps) => {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const layoutMode = useOptionalLayoutMode();
-  const { tenants, tenantId } = useTenant();
   const compact = variant === "header";
   const iconOnly = variant === "icon";
   const initial = user.name.slice(0, 1);
@@ -108,13 +105,6 @@ export const UserMenu = ({
         </div>
 
         <Menu.Divider />
-
-        {tenantId && tenants.length > 0 && (
-          <>
-            <TenantMenu />
-            <Menu.Divider />
-          </>
-        )}
 
         {extraItems}
 

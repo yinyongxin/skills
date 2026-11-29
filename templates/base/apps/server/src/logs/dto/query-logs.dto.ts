@@ -59,13 +59,7 @@ export class QueryLogsDto {
   @MaxLength(64)
   userId?: string;
 
-  @ApiPropertyOptional({ description: "精确匹配 tenantId" })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  tenantId?: string;
-
-  @ApiPropertyOptional({ description: "按路径包含过滤，如 /starter/api/tenants" })
+  @ApiPropertyOptional({ description: "按路径包含过滤，如 /starter/api/files" })
   @IsOptional()
   @IsString()
   @MaxLength(200)

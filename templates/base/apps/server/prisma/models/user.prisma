@@ -1,19 +1,17 @@
-/// 全局身份用户。多租户关系放在 UserTenant，user 本身不再持有单一 tenantId。
+/// 全局身份用户。单租户部署：一个部署对应一个组织，用户不再通过 tenantId 隔离。
 /// 官方认证包通过 UsersRepository 按 id/email 加载；密码哈希由包内 PasswordHasher 管理。
 model User {
-  id          String     @id @default(uuid()) @db.Uuid
-  authSubject String     @unique
+  id           String     @id @default(uuid()) @db.Uuid
+  authSubject  String     @unique
   email        String?    @unique
   displayName  String?
   passwordHash String?    /// scrypt 自描述哈希；null 表示只能用 OIDC/API key 等外部凭证
   status       UserStatus @default(active)
-  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  tenants          UserTenant[]
   roles            UserRole[]
   oauthConnections OAuthConnection[]
-  platformAdmin    PlatformAdmin?
   sessions         UserSession[]
   uploadedFiles    StoredFile[]    @relation("FileUploads")
   assets           UserAsset[]
@@ -24,7 +22,7 @@ model User {
 }
 
 /// 用户级图片资产：头像 / 个人背景。内容由 FileStorage 保存，元数据在此。
-/// 不属于租户，任何已登录用户只能读写自己的记录；读取走带签名的受控图片端点。
+/// 读取走带签名的受控图片端点，不开放静态目录。
 model UserAsset {
   id         String        @id @default(uuid()) @db.Uuid
   userId     String        @db.Uuid
@@ -39,21 +37,6 @@ model UserAsset {
   @@unique([userId, kind])
   @@index([userId])
   @@map("user_assets")
-}
-
-/// 用户-租户关联（多对多）：一个自然人可属于多个租户，每个租户有独立状态。
-/// 注意：本表是授权关系表，guard 要查询它来确定当前租户，不能被 Prisma extension 隐式注入 tenantId。
-model UserTenant {
-  userId   String           @db.Uuid
-  tenantId String           @db.Uuid
-  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  status   UserTenantStatus @default(active)
-  joinedAt DateTime         @default(now()) @db.Timestamptz(3)
-
-  @@id([userId, tenantId])
-  @@index([tenantId])
-  @@map("user_tenants")
 }
 
 /// 外部身份连接（Google / 微信等），按 provider + 外部 ID（subject）唯一。
@@ -90,15 +73,14 @@ model UserSession {
 }
 
 /// 刷新令牌族：一次登录一个族，轮换后的 token 都留在族内；可整族撤销。
-/// 族与 token 都按认证包的 RefreshTokenStore 契约读写，不要手改业务字段。
 model RefreshTokenFamily {
-  id        String    @id @db.VarChar(64)
-  userId    String    @db.Uuid
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
-  expiresAt DateTime  @db.Timestamptz(3)
-  revokedAt DateTime? @db.Timestamptz(3)
+  id        String         @id @db.VarChar(64)
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+  expiresAt DateTime       @db.Timestamptz(3)
+  revokedAt DateTime?      @db.Timestamptz(3)
   tokens    RefreshToken[]
 
   @@index([userId])
@@ -108,17 +90,17 @@ model RefreshTokenFamily {
 
 /// 单次使用的刷新令牌；id 为 token 的 SHA-256，usedAt 非空表示已被轮换。
 model RefreshToken {
-  id              String            @id @db.VarChar(64)
-  familyId        String            @db.VarChar(64)
+  id              String             @id @db.VarChar(64)
+  familyId        String             @db.VarChar(64)
   family          RefreshTokenFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  userId          String            @db.Uuid
-  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String             @db.Uuid
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   claims          Json?
-  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
-  expiresAt       DateTime          @db.Timestamptz(3)
-  familyExpiresAt DateTime          @db.Timestamptz(3)
-  usedAt          DateTime?         @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
+  expiresAt       DateTime           @db.Timestamptz(3)
+  familyExpiresAt DateTime           @db.Timestamptz(3)
+  usedAt          DateTime?          @db.Timestamptz(3)
 
   @@index([familyId])
   @@index([userId])

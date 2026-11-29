@@ -6,7 +6,6 @@ import type { QueryAuditLogsDto } from "./dto/query-audit-logs.dto";
 
 const toDto = (row: AuditLog): AuditLogDto => ({
   id: row.id,
-  tenantId: row.tenantId,
   actorUserId: row.actorUserId,
   actorLabel: row.actorLabel,
   action: row.action,
@@ -37,7 +36,6 @@ export class AuditQueryService {
       resource: query.resource,
       result: query.result,
       actorUserId: query.actorUserId,
-      tenantId: query.tenantId,
       traceId: query.traceId,
       keyword: query.keyword,
       start: query.start ? new Date(query.start) : undefined,

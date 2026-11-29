@@ -25,7 +25,7 @@ export class PrismaSessionStore implements SessionStore {
   }
 
   async getSession(id: string): Promise<SessionRecord | undefined> {
-    const row = await this.prisma.scoped.userSession.findUnique({
+    const row = await this.prisma.userSession.findUnique({
       where: { id },
     });
     return row ? this.toRecord(row) : undefined;
@@ -33,11 +33,11 @@ export class PrismaSessionStore implements SessionStore {
 
   async createSession(record: SessionRecord): Promise<void> {
     // 顺手清理已过期会话，避免表无限增长
-    await this.prisma.scoped.userSession.deleteMany({
+    await this.prisma.userSession.deleteMany({
       where: { expiresAt: { lt: new Date() } },
     });
 
-    await this.prisma.scoped.userSession.create({
+    await this.prisma.userSession.create({
       data: {
         id: record.id,
         userId: record.userId,
@@ -51,21 +51,21 @@ export class PrismaSessionStore implements SessionStore {
   }
 
   async touchSession(id: string, lastActiveAt: Date): Promise<void> {
-    await this.prisma.scoped.userSession.updateMany({
+    await this.prisma.userSession.updateMany({
       where: { id, lastActiveAt: { lt: lastActiveAt } },
       data: { lastActiveAt },
     });
   }
 
   async deleteSession(id: string): Promise<boolean> {
-    const result = await this.prisma.scoped.userSession.deleteMany({
+    const result = await this.prisma.userSession.deleteMany({
       where: { id },
     });
     return result.count > 0;
   }
 
   async listUserSessions(userId: string): Promise<SessionRecord[]> {
-    const rows = await this.prisma.scoped.userSession.findMany({
+    const rows = await this.prisma.userSession.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
     });
@@ -73,7 +73,7 @@ export class PrismaSessionStore implements SessionStore {
   }
 
   async deleteUserSessions(userId: string): Promise<void> {
-    await this.prisma.scoped.userSession.deleteMany({ where: { userId } });
+    await this.prisma.userSession.deleteMany({ where: { userId } });
   }
 
   private toRecord(row: {

@@ -10,7 +10,9 @@ const USER_SELECT = {
   status: true,
   createdAt: true,
   updatedAt: true,
-  _count: { select: { tenants: true } },
+  roles: {
+    select: { role: { select: { id: true, code: true, name: true } } },
+  },
 } satisfies Prisma.UserSelect;
 
 export type UserRow = Prisma.UserGetPayload<{ select: typeof USER_SELECT }>;
@@ -38,23 +40,23 @@ export class UsersRepository {
     };
 
     return Promise.all([
-      this.prisma.scoped.user.findMany({
+      this.prisma.user.findMany({
         where,
         orderBy: { createdAt: "desc" },
         skip: params.skip,
         take: params.take,
         select: USER_SELECT,
       }),
-      this.prisma.scoped.user.count({ where }),
+      this.prisma.user.count({ where }),
     ]);
   }
 
   findById(id: string): Promise<UserRow | null> {
-    return this.prisma.scoped.user.findUnique({ where: { id }, select: USER_SELECT });
+    return this.prisma.user.findUnique({ where: { id }, select: USER_SELECT });
   }
 
   findByEmail(email: string) {
-    return this.prisma.scoped.user.findUnique({
+    return this.prisma.user.findUnique({
       where: { email },
       select: { id: true, email: true },
     });
@@ -62,57 +64,55 @@ export class UsersRepository {
 
   /** 修改密码专用：读取当前哈希（不返回给 Controller） */
   findPasswordHash(id: string) {
-    return this.prisma.scoped.user.findUnique({
+    return this.prisma.user.findUnique({
       where: { id },
       select: { id: true, email: true, passwordHash: true },
     });
   }
 
-  /** 当前用户资料 + 是否平台管理员（/me） */
+  /** 当前用户资料 + 角色/权限（/me） */
   async findProfile(userId: string) {
-    const row = await this.prisma.scoped.user.findFirst({
+    const row = await this.prisma.user.findFirst({
       where: { id: userId, status: "active" },
       select: {
         id: true,
         email: true,
         displayName: true,
-        platformAdmin: { select: { level: true } },
+        roles: {
+          select: {
+            role: {
+              select: {
+                code: true,
+                permissions: {
+                  select: { permission: { select: { code: true } } },
+                },
+              },
+            },
+          },
+        },
         assets: { select: { kind: true, updatedAt: true } },
       },
     });
     if (!row) return null;
 
+    const roleCodes = row.roles.map((item) => item.role.code);
+    const granted = new Set<string>();
+    for (const item of row.roles) {
+      for (const permission of item.role.permissions) {
+        granted.add(permission.permission.code);
+      }
+    }
+    const isAdmin = roleCodes.includes("admin");
+    const permissions = isAdmin ? ["*"] : [...granted].sort();
+
     return {
       id: row.id,
       email: row.email,
       displayName: row.displayName,
-      isPlatformAdmin: Boolean(row.platformAdmin),
-      platformAdminLevel: row.platformAdmin?.level ?? null,
+      roles: roleCodes,
+      permissions,
       assets: row.assets,
     };
-  }
-
-  /** 当前用户所属的活跃租户，供 /me/tenants 与租户切换器使用 */
-  async findTenants(userId: string) {
-    const rows = await this.prisma.scoped.userTenant.findMany({
-      where: {
-        userId,
-        status: "active",
-        tenant: { status: "active", deletedAt: null },
-      },
-      select: {
-        joinedAt: true,
-        tenant: { select: { id: true, name: true, slug: true } },
-      },
-      orderBy: { joinedAt: "asc" },
-    });
-
-    return rows.map((row) => ({
-      id: row.tenant.id,
-      name: row.tenant.name,
-      slug: row.tenant.slug,
-      joinedAt: row.joinedAt,
-    }));
   }
 
   create(data: {
@@ -121,15 +121,55 @@ export class UsersRepository {
     displayName: string | null;
     passwordHash: string;
     status: "active" | "disabled";
+    roleIds: string[];
   }): Promise<UserRow> {
-    return this.prisma.scoped.user.create({ data, select: USER_SELECT });
+    return this.prisma.user.create({
+      data: {
+        authSubject: data.authSubject,
+        email: data.email,
+        displayName: data.displayName,
+        passwordHash: data.passwordHash,
+        status: data.status,
+        roles: {
+          create: data.roleIds.map((roleId) => ({ roleId })),
+        },
+      },
+      select: USER_SELECT,
+    });
   }
 
   update(id: string, data: Prisma.UserUpdateInput): Promise<UserRow> {
-    return this.prisma.scoped.user.update({ where: { id }, data, select: USER_SELECT });
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: USER_SELECT,
+    });
+  }
+
+  /** 整组替换角色（先删后建，一次事务） */
+  replaceRoles(userId: string, roleIds: string[]): Promise<UserRow> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.userRole.deleteMany({ where: { userId } });
+      if (roleIds.length > 0) {
+        await tx.userRole.createMany({
+          data: roleIds.map((roleId) => ({ userId, roleId })),
+        });
+      }
+      return tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: USER_SELECT,
+      });
+    });
   }
 
   async remove(id: string): Promise<void> {
-    await this.prisma.scoped.user.delete({ where: { id } });
+    await this.prisma.user.delete({ where: { id } });
+  }
+
+  findRoleIds(codes: string[]) {
+    return this.prisma.role.findMany({
+      where: { code: { in: codes } },
+      select: { id: true, code: true },
+    });
   }
 }

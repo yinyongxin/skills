@@ -1,15 +1,16 @@
 import { PageShell } from "@/components/PageShell";
-import { PlatformAdminGate } from "@/components/Permission";
+import { PermissionGate } from "@/components/Permission";
+import { PERMISSIONS } from "@starter/shared";
 import { LogsContent } from "./LogsContent";
 
-/** 日志检索 页：页面壳（PageShell）+ 可复用内容（LogsContent） */
+/** 日志检索：页面壳 + 权限门禁 */
 export const LogsPage = () => (
   <PageShell
     title="日志"
-    description="按时间、级别、traceId 检索平台请求日志（数据来自 Loki）"
+    description="按时间、级别、traceId 检索请求日志（数据来自 Loki）"
   >
-    <PlatformAdminGate>
+    <PermissionGate permission={PERMISSIONS.logRead}>
       <LogsContent />
-    </PlatformAdminGate>
+    </PermissionGate>
   </PageShell>
 );

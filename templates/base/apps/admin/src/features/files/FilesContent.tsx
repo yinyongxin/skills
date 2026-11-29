@@ -21,10 +21,10 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
-  tenantFilesControllerContent,
-  tenantFilesControllerList,
-  tenantFilesControllerRemove,
-  tenantFilesControllerUpload,
+  filesControllerContent,
+  filesControllerList,
+  filesControllerRemove,
+  filesControllerUpload,
   type FileResponseDto,
 } from "@starter/api/generated";
 import { PERMISSIONS } from "@starter/shared";
@@ -50,7 +50,6 @@ import {
 } from "@/components/DataTable";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePermissions } from "@/lib/permissions";
-import { useTenant } from "@/lib/tenant";
 
 type FileRow = FileResponseDto & { key: string; sizeLabel: string };
 
@@ -106,7 +105,6 @@ const toRow = (file: FileResponseDto): FileRow => ({
 
 /** 租户文件：服务端分页 / 搜索 / 类型筛选，上传下载均走鉴权接口 */
 export const FilesContent = () => {
-  const { tenantId } = useTenant();
   const { can } = usePermissions();
   const canWrite = can(PERMISSIONS.fileWrite);
   const apiRef = useRef<DataTableApi<FileRow> | null>(null);
@@ -115,12 +113,12 @@ export const FilesContent = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const upload = async (file: File | null) => {
-    if (!file || !tenantId) return;
+    if (!file) return;
     setUploading(true);
     setActionError(null);
     try {
-      const res = await tenantFilesControllerUpload({
-        path: { tenantId },
+      const res = await filesControllerUpload({
+        
         body: { file },
       });
       if (res.error || !res.data) {
@@ -138,12 +136,12 @@ export const FilesContent = () => {
   };
 
   const download = async (row: FileRow) => {
-    if (!tenantId) return;
+    
     setBusyId(row.id);
     setActionError(null);
     try {
-      const res = await tenantFilesControllerContent({
-        path: { tenantId, id: row.id },
+      const res = await filesControllerContent({
+        path: { id: row.id },
         parseAs: "blob",
       });
       if (res.error || !res.data) {
@@ -164,13 +162,13 @@ export const FilesContent = () => {
   };
 
   const remove = async (row: FileRow) => {
-    if (!tenantId) return;
+    
     if (!window.confirm(`确认删除文件「${row.name}」？`)) return;
     setBusyId(row.id);
     setActionError(null);
     try {
-      const res = await tenantFilesControllerRemove({
-        path: { tenantId, id: row.id },
+      const res = await filesControllerRemove({
+        path: { id: row.id },
       });
       if (res.error) {
         setActionError(getApiErrorMessage(res.error, "删除失败"));
@@ -258,13 +256,13 @@ export const FilesContent = () => {
   // 稳定引用：内联函数会让 reload 每次渲染变化，触发无限请求
   const queryOptions = useCallback(
     async (ctx: QueryContext<FileRow>) => {
-      if (!tenantId) return;
+      
       const api = apiRef.current;
       api?.setLoading(true);
       setActionError(null);
       try {
-        const res = await tenantFilesControllerList({
-          path: { tenantId },
+        const res = await filesControllerList({
+          
           query: {
             page: ctx.page,
             pageSize: ctx.pageSize,
@@ -291,7 +289,7 @@ export const FilesContent = () => {
         api?.setLoading(false);
       }
     },
-    [tenantId],
+    []
   );
 
   const table = useDataTable<FileRow>({
@@ -309,12 +307,9 @@ export const FilesContent = () => {
   apiRef.current = table;
 
   const batchRemove = async (keys: string[]) => {
-    if (!tenantId) return;
     setActionError(null);
     const results = await Promise.all(
-      keys.map((id) =>
-        tenantFilesControllerRemove({ path: { tenantId, id } }),
-      ),
+      keys.map((id) => filesControllerRemove({ path: { id } })),
     );
     if (results.some((res) => res.error)) {
       setActionError("部分文件删除失败");
@@ -333,12 +328,6 @@ export const FilesContent = () => {
       run: (keys) => void batchRemove(keys.map(String)),
     },
   ];
-
-  if (!tenantId) {
-    return (
-      <Alert color="yellow">请先选择租户，再管理文件。</Alert>
-    );
-  }
 
   return (
     <Stack gap="md" pb={table.selected.size > 0 ? 80 : 0}>

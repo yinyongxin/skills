@@ -1,6 +1,6 @@
 /**
- * 接口级权限校验验收：@RequirePermission 与角色权限并集。
- * 前置：server 启动、数据库已 seed（admin@example.com 为平台管理员）。
+ * 全局 RBAC 验收：admin 全权限、member 只读权限、越权写被拒绝。
+ * 前置：server 启动、数据库已 seed。
  * 运行：`pnpm --filter @starter/server test:authz`
  */
 import { config } from "dotenv";
@@ -21,13 +21,6 @@ for (let i = 0; i < 5; i++) {
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
 const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
 const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
-const TENANT_EMAIL =
-  process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
-const TENANT_PASSWORD =
-  process.env.SEED_TENANT_ADMIN_PASSWORD ??
-  process.env.SEED_USER_PASSWORD ??
-  "seed_pwd_2026";
-const DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001";
 
 let failed = 0;
 const check = (name, ok, detail = "") => {
@@ -36,8 +29,9 @@ const check = (name, ok, detail = "") => {
 };
 
 async function request(method, path, body, token) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers,
@@ -48,182 +42,96 @@ async function request(method, path, body, token) {
   try {
     json = text ? JSON.parse(text) : null;
   } catch {
-    // 保留原文
+    // 空响应
   }
   return { status: res.status, json, text };
 }
 
-const sign = await request("POST", "/auth/sign-in", {
+const admin = await request("POST", "/auth/sign-in", {
   email: EMAIL,
   password: PASSWORD,
 });
-check("管理员登录成功", sign.status === 201, `HTTP ${sign.status}`);
-const adminToken = sign.json?.accessToken;
-
-const tenantSign = await request("POST", "/auth/sign-in", {
-  email: TENANT_EMAIL,
-  password: TENANT_PASSWORD,
-});
-const tenantToken = tenantSign.json?.accessToken;
-check("租户管理员登录成功", tenantSign.status === 201, `HTTP ${tenantSign.status}`);
-
-const myTenants = await request("GET", "/me/tenants", undefined, tenantToken);
-const tenantId =
-  myTenants.json?.find((item) => item.slug === "default")?.id ??
-  myTenants.json?.[0]?.id ??
-  DEFAULT_TENANT_ID;
-
-const base = `/t/${tenantId}`;
-const rolesPath = `${base}/roles`;
-const membersPath = `${base}/members`;
-
-const adminMembership = await request("GET", `${base}/membership`, undefined, tenantToken);
-check(
-  "管理员 membership 权限为通配 *",
-  Array.isArray(adminMembership.json?.permissions) &&
-    adminMembership.json.permissions.includes("*"),
-  JSON.stringify(adminMembership.json?.permissions ?? []),
-);
+const adminToken = admin.json?.accessToken;
+check("管理员登录", admin.status === 201 && Boolean(adminToken), `HTTP ${admin.status}`);
 
 const adminMe = await request("GET", "/me", undefined, adminToken);
-check(
-  "管理员 /me 标记为平台管理员",
-  adminMe.status === 200 && adminMe.json?.isPlatformAdmin === true,
-  `HTTP ${adminMe.status}, isPlatformAdmin=${adminMe.json?.isPlatformAdmin}`,
-);
+check("管理员角色为 admin", adminMe.json?.roles?.includes("admin"), JSON.stringify(adminMe.json?.roles));
+check("管理员权限为通配", adminMe.json?.permissions?.includes("*"), JSON.stringify(adminMe.json?.permissions));
 
 const suffix = Date.now();
-const userEmail = `authz-user-${suffix}@example.com`;
-const userPassword = "authz_user_pwd_2026";
-const writerCode = `authz-writer-${suffix}`;
-const createdCode = `authz-created-${suffix}`;
-
-const createdUser = await request(
+const memberEmail = `authz-member-${suffix}@example.com`;
+const memberPassword = "authz_member_2026";
+const member = await request(
   "POST",
   "/users",
-  { email: userEmail, displayName: "权限校验用户", password: userPassword },
+  {
+    email: memberEmail,
+    displayName: "权限验收成员",
+    password: memberPassword,
+    roleCodes: ["member"],
+  },
   adminToken,
 );
-check("准备用户 201", createdUser.status === 201, `HTTP ${createdUser.status}`);
-const userId = createdUser.json?.id;
+check("创建 member 201", member.status === 201, `HTTP ${member.status}`);
+const memberId = member.json?.id;
+check("member 返回角色", member.json?.roles?.[0]?.code === "member", JSON.stringify(member.json?.roles));
 
-const added = await request("POST", membersPath, { email: userEmail }, tenantToken);
-check("加入默认租户 201", added.status === 201, `HTTP ${added.status}`);
-
-const userSign = await request("POST", "/auth/sign-in", {
-  email: userEmail,
-  password: userPassword,
+const login = await request("POST", "/auth/sign-in", {
+  email: memberEmail,
+  password: memberPassword,
 });
-check("成员登录成功", userSign.status === 201, `HTTP ${userSign.status}`);
-const userToken = userSign.json?.accessToken;
+const token = login.json?.accessToken;
+check("成员登录", login.status === 201 && Boolean(token), `HTTP ${login.status}`);
 
-const memberMembership = await request("GET", `${base}/membership`, undefined, userToken);
-check(
-  "普通成员 membership 权限来自角色并集",
-  Array.isArray(memberMembership.json?.permissions) &&
-    memberMembership.json.permissions.includes("role:read") &&
-    memberMembership.json.permissions.includes("user:read") &&
-    !memberMembership.json.permissions.includes("*"),
-  JSON.stringify(memberMembership.json?.permissions ?? []),
-);
+const me = await request("GET", "/me", undefined, token);
+check("成员角色为 member", me.json?.roles?.includes("member"), JSON.stringify(me.json?.roles));
+check("成员不是通配权限", !me.json?.permissions?.includes("*"), JSON.stringify(me.json?.permissions));
+check("成员有 user:read", me.json?.permissions?.includes("user:read"), "");
 
-const memberMe = await request("GET", "/me", undefined, userToken);
-check(
-  "普通成员 /me 非平台管理员",
-  memberMe.status === 200 && memberMe.json?.isPlatformAdmin === false,
-  `HTTP ${memberMe.status}, isPlatformAdmin=${memberMe.json?.isPlatformAdmin}`,
-);
+const listUsers = await request("GET", "/users", undefined, token);
+check("成员可看成员列表 200", listUsers.status === 200, `HTTP ${listUsers.status}`);
 
-const memberRoles = await request("GET", rolesPath, undefined, userToken);
-check("有 role:read 可读角色 200", memberRoles.status === 200, `HTTP ${memberRoles.status}`);
+const listRoles = await request("GET", "/roles", undefined, token);
+check("成员可看角色列表 200", listRoles.status === 200, `HTTP ${listRoles.status}`);
 
-const memberCreateRole = await request(
+const listFiles = await request("GET", "/files", undefined, token);
+check("成员可看文件列表 200", listFiles.status === 200, `HTTP ${listFiles.status}`);
+
+const createUser = await request(
   "POST",
-  rolesPath,
-  { code: `authz-denied-${suffix}`, name: "越权角色" },
-  userToken,
+  "/users",
+  { email: `blocked-${suffix}@example.com`, password: "blocked_pwd_2026" },
+  token,
 );
-check("缺少 role:write 建角色 403", memberCreateRole.status === 403, `HTTP ${memberCreateRole.status}`);
-check(
-  "403 提示缺少权限",
-  String(memberCreateRole.json?.message ?? "").includes("role:write"),
-  memberCreateRole.json?.message ?? "",
+check("成员创建成员 403", createUser.status === 403, `HTTP ${createUser.status}`);
+
+const createRole = await request(
+  "POST",
+  "/roles",
+  { code: `blocked${suffix}`, name: "越权角色", permissionCodes: [] },
+  token,
 );
+check("成员创建角色 403", createRole.status === 403, `HTTP ${createRole.status}`);
 
-const memberMembers = await request("GET", membersPath, undefined, userToken);
-check("有 user:read 可读成员 200", memberMembers.status === 200, `HTTP ${memberMembers.status}`);
+const audit = await request("GET", "/audit-logs", undefined, token);
+check("成员看审计 403", audit.status === 403, `HTTP ${audit.status}`);
 
-const adminMemberId = memberMembers.json?.items?.find((item) => item.email === EMAIL)?.userId;
-if (adminMemberId) {
-  const memberUpdate = await request(
-    "PATCH",
-    `${membersPath}/${adminMemberId}`,
-    { status: "suspended" },
-    userToken,
-  );
-  check("缺少 user:write 改成员 403", memberUpdate.status === 403, `HTTP ${memberUpdate.status}`);
+const logs = await request("GET", "/logs", undefined, token);
+check("成员看日志 403", logs.status === 403, `HTTP ${logs.status}`);
+
+const adminAudit = await request("GET", "/audit-logs?page=1&pageSize=1", undefined, adminToken);
+check("管理员看审计 200", adminAudit.status === 200, `HTTP ${adminAudit.status}`);
+
+const adminLogs = await request("GET", "/logs?page=1&pageSize=1", undefined, adminToken);
+check("管理员看日志 200", adminLogs.status === 200, `HTTP ${adminLogs.status}`);
+
+if (memberId) {
+  const cleanup = await request("DELETE", `/users/${memberId}`, undefined, adminToken);
+  check("清理成员 204", cleanup.status === 204, `HTTP ${cleanup.status}`);
 }
-
-// 管理员创建带 role:write 的自定义角色并分配给成员
-const writerRole = await request(
-  "POST",
-  rolesPath,
-  {
-    code: writerCode,
-    name: "权限写入者",
-    permissionCodes: ["role:read", "role:write"],
-  },
-  tenantToken,
-);
-check("创建 role:write 角色 201", writerRole.status === 201, `HTTP ${writerRole.status}`);
-
-const assigned = await request(
-  "PATCH",
-  `${membersPath}/${userId}`,
-  { roleCodes: [writerCode] },
-  tenantToken,
-);
-check("分配自定义角色 200", assigned.status === 200, `HTTP ${assigned.status}`);
-
-// 同一个 token，权限按请求实时计算；无需重新登录
-const grantedCreate = await request(
-  "POST",
-  rolesPath,
-  { code: createdCode, name: "权限创建的角" },
-  userToken,
-);
-check(
-  "获得 role:write 后可建角色 201",
-  grantedCreate.status === 201,
-  `HTTP ${grantedCreate.status}`,
-);
-const grantedRoleId = grantedCreate.json?.id;
-
-const grantedDelete = await request(
-  "DELETE",
-  `${rolesPath}/${grantedRoleId}`,
-  undefined,
-  userToken,
-);
-check("获得 role:write 后可删角色 204", grantedDelete.status === 204, `HTTP ${grantedDelete.status}`);
-
-// 清理
-const removed = await request("DELETE", `${membersPath}/${userId}`, undefined, tenantToken);
-check("移除成员 204", removed.status === 204, `HTTP ${removed.status}`);
-
-const cleanupUser = await request("DELETE", `/users/${userId}`, undefined, adminToken);
-check("清理用户 204", cleanupUser.status === 204, `HTTP ${cleanupUser.status}`);
-
-const cleanupRole = await request(
-  "DELETE",
-  `${rolesPath}/${writerRole.json?.id}`,
-  undefined,
-  tenantToken,
-);
-check("清理自定义角色 204", cleanupRole.status === 204, `HTTP ${cleanupRole.status}`);
 
 if (failed > 0) {
   console.error(`\n${failed} 项失败`);
   process.exit(1);
 }
-console.log("\n接口级权限校验验收通过");
+console.log("\n全局 RBAC 验收通过");

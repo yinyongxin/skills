@@ -32,13 +32,13 @@ export class QueryAuditLogsDto {
   @Max(100)
   pageSize?: number;
 
-  @ApiPropertyOptional({ description: "动作精确匹配，如 tenant.create" })
+  @ApiPropertyOptional({ description: "动作精确匹配，如 user.create" })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   action?: string;
 
-  @ApiPropertyOptional({ description: "资源类型精确匹配，如 tenant" })
+  @ApiPropertyOptional({ description: "资源类型精确匹配，如 user" })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -53,11 +53,6 @@ export class QueryAuditLogsDto {
   @IsOptional()
   @IsUUID()
   actorUserId?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
-  tenantId?: string;
 
   @ApiPropertyOptional({ description: "32 位 traceId" })
   @IsOptional()

@@ -38,14 +38,12 @@ export class AuditInterceptor implements NestInterceptor {
     if (!options) return next.handle();
 
     const req = context.switchToHttp().getRequest<TracedRequest>();
-    const tenantId = req.params?.tenantId ?? req.tenantId ?? null;
     const actorUserId = req.user?.id ?? null;
 
     return next.handle().pipe(
       mergeMap(async (data: unknown) => {
         await this.audit.record({
           ...options,
-          tenantId,
           actorUserId,
           resourceId: this.resolveResourceId(options, data, req),
           before: AuditContext.getBefore(),
@@ -58,7 +56,6 @@ export class AuditInterceptor implements NestInterceptor {
         return from(
           this.audit.record({
             ...options,
-            tenantId,
             actorUserId,
             resourceId: this.resolveResourceId(options, undefined, req),
             result: "failure",

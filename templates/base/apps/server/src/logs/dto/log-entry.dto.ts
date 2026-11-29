@@ -20,13 +20,10 @@ export class LogEntryDto {
   @ApiPropertyOptional()
   userId?: string;
 
-  @ApiPropertyOptional()
-  tenantId?: string;
-
   @ApiPropertyOptional({ example: "GET" })
   method?: string;
 
-  @ApiPropertyOptional({ example: "/api/tenants" })
+  @ApiPropertyOptional({ example: "/api/files" })
   path?: string;
 
   @ApiPropertyOptional({ example: 200 })

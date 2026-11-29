@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module";
 import { UploadModule } from "../files/upload/upload.module";
 import { UsersController } from "./users.controller";
 import { MeController } from "./me.controller";
@@ -14,11 +15,11 @@ import { UsersRepository } from "./repositories/users.repository";
 import { UsersService } from "./users.service";
 
 /**
- * 平台级用户管理 + 当前用户资源（/me）。
- * User 是全局表，走 `prisma.scoped`；租户成员关系由 tenancy 模块维护。
+ * 部署成员管理 + 当前用户资源（/me）。
+ * 单租户部署：用户就是当前部署的成员，角色是部署级角色。
  */
 @Module({
-  imports: [UploadModule],
+  imports: [AuthModule, UploadModule],
   controllers: [
     UsersController,
     MeController,

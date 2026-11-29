@@ -40,26 +40,26 @@ export class PermissionsRepository {
       : {};
 
     return Promise.all([
-      this.prisma.scoped.permission.findMany({
+      this.prisma.permission.findMany({
         where,
         orderBy: { code: "asc" },
         skip: params.skip,
         take: params.take,
         select: PERMISSION_SELECT,
       }),
-      this.prisma.scoped.permission.count({ where }),
+      this.prisma.permission.count({ where }),
     ]).then(([rows, total]) => ({ rows, total }));
   }
 
   findById(id: string): Promise<PermissionRow | null> {
-    return this.prisma.scoped.permission.findUnique({
+    return this.prisma.permission.findUnique({
       where: { id },
       select: PERMISSION_SELECT,
     });
   }
 
   findByCode(code: string) {
-    return this.prisma.scoped.permission.findUnique({
+    return this.prisma.permission.findUnique({
       where: { code },
       select: { id: true },
     });
@@ -70,7 +70,7 @@ export class PermissionsRepository {
     name: string;
     description: string | null;
   }): Promise<PermissionRow> {
-    return this.prisma.scoped.permission.create({
+    return this.prisma.permission.create({
       data,
       select: PERMISSION_SELECT,
     });
@@ -80,7 +80,7 @@ export class PermissionsRepository {
     id: string,
     data: { name?: string; description?: string | null },
   ): Promise<PermissionRow> {
-    return this.prisma.scoped.permission.update({
+    return this.prisma.permission.update({
       where: { id },
       data,
       select: PERMISSION_SELECT,
@@ -88,6 +88,6 @@ export class PermissionsRepository {
   }
 
   async remove(id: string): Promise<void> {
-    await this.prisma.scoped.permission.delete({ where: { id } });
+    await this.prisma.permission.delete({ where: { id } });
   }
 }

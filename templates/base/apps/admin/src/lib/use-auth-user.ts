@@ -7,7 +7,7 @@ export const useAuthUser = () => {
   const email = me?.email ?? "";
   const localPart = email.split("@")[0] ?? "";
   const name = me?.displayName || localPart || "管理员";
-  const roleLabel = me?.isPlatformAdmin ? "平台管理员" : "租户成员";
+  const roleLabel = me?.roles.includes("admin") ? "管理员" : "成员";
 
   return {
     user: { name, email, roleLabel, avatarUrl: me?.avatarUrl ?? null },

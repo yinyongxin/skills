@@ -15,12 +15,12 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
-  tenantPermissionCatalogControllerList,
+  permissionsControllerList,
   rolesControllerCreate,
   rolesControllerList,
   rolesControllerRemove,
   rolesControllerUpdate,
-  type RoleResponseDto,
+  type RoleDto,
 } from "@starter/api/generated";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePermissions } from "@/lib/permissions";
@@ -65,7 +65,7 @@ type RoleForm = {
   permissionCodes: string[];
 };
 
-const toRow = (role: RoleResponseDto): RoleRow => ({
+const toRow = (role: RoleDto): RoleRow => ({
   key: role.id,
   id: role.id,
   code: role.code,
@@ -116,7 +116,7 @@ const emptyForm: RoleForm = {
   permissionCodes: [],
 };
 
-export const RolesTable = ({ tenantId }: { tenantId: string }) => {
+export const RolesTable = () => {
   const apiRef = useRef<DataTableApi<RoleRow> | null>(null);
   const { can } = usePermissions();
   const canWrite = can("role:write");
@@ -132,10 +132,10 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
 
   useEffect(() => {
     let alive = true;
-    void tenantPermissionCatalogControllerList({ path: { tenantId } }).then((res) => {
+    void permissionsControllerList({ query: { pageSize: 100 } }).then((res) => {
       if (!alive || res.error || !res.data) return;
       setPermissionOptions(
-        res.data.map((permission) => ({
+        res.data.items.map((permission) => ({
           value: permission.code,
           label: `${permission.name}（${permission.code}）`,
         })),
@@ -144,7 +144,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
     return () => {
       alive = false;
     };
-  }, [tenantId]);
+  }, []);
 
   const openCreate = () => {
     setForm(emptyForm);
@@ -174,7 +174,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
     try {
       if (creating) {
         const res = await rolesControllerCreate({
-          path: { tenantId },
+          
           body: {
             code: form.code.trim(),
             name: form.name.trim(),
@@ -189,7 +189,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
         apiRef.current?.applyMutation({ row: toRow(res.data), mode: "create" });
       } else if (editing) {
         const res = await rolesControllerUpdate({
-          path: { tenantId, roleId: editing.id },
+          path: { id: editing.id },
           body: {
             name: form.name.trim(),
             description: form.description.trim(),
@@ -219,7 +219,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
     setActionError(null);
     try {
       const res = await rolesControllerRemove({
-        path: { tenantId, roleId: row.id },
+        path: { id: row.id },
       });
       if (res.error) {
         setActionError(getApiErrorMessage(res.error, "删除失败：角色仍有成员使用"));
@@ -290,7 +290,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
       setActionError(null);
       try {
         const res = await rolesControllerList({
-          path: { tenantId },
+          
           query: {
             page: ctx.page,
             pageSize: ctx.pageSize,
@@ -310,7 +310,7 @@ export const RolesTable = ({ tenantId }: { tenantId: string }) => {
         api?.setLoading(false);
       }
     },
-    [tenantId],
+    []
   );
 
   const table = useDataTable<RoleRow>({

@@ -1,5 +1,5 @@
 /**
- * 验证「后端 Swagger → heyapi 生成客户端」联动（AC4）。
+ * 验证「后端 Swagger → heyapi 生成客户端」联动。
  * 前置：pnpm api:generate 已生成，后端已启动。
  * 运行：pnpm --filter @starter/server test:generated
  */
@@ -9,8 +9,8 @@ import { resolve } from "node:path";
 import {
   authControllerSignIn,
   client,
-  meControllerTenants,
-  tenantControllerMembership,
+  meControllerGet,
+  rolesControllerList,
 } from "@starter/api/generated";
 
 // server 是 CommonJS：用 __dirname 向上找 .env
@@ -49,24 +49,26 @@ const main = async () => {
   if (!token) return;
 
   const auth = { Authorization: `Bearer ${token}` };
-  const me = await meControllerTenants({ headers: auth });
+  const me = await meControllerGet({ headers: auth });
   check(
-    "生成客户端 me/tenants 返回租户列表",
-    Array.isArray(me.data) && me.data.length > 0,
-    `rows=${(me.data as unknown[] | undefined)?.length}`,
+    "生成客户端 me 返回角色",
+    Array.isArray(me.data?.roles) && (me.data?.roles.length ?? 0) > 0,
+    `roles=${me.data?.roles?.join(",")}`,
+  );
+  check(
+    "生成客户端 me 返回权限",
+    Array.isArray(me.data?.permissions) && (me.data?.permissions.length ?? 0) > 0,
+    `permissions=${me.data?.permissions?.length}`,
   );
 
-  const tenantId = me.data?.[0]?.id;
-  if (!tenantId) return;
-
-  const membership = await tenantControllerMembership({
-    path: { tenantId },
+  const roles = await rolesControllerList({
+    query: { page: 1, pageSize: 10 },
     headers: auth,
   });
   check(
-    "生成客户端 membership 返回当前租户",
-    membership.data?.tenantId === tenantId,
-    `tenantId=${membership.data?.tenantId}`,
+    "生成客户端 roles 返回列表",
+    (roles.data?.total ?? 0) > 0,
+    `total=${roles.data?.total}`,
   );
 };
 

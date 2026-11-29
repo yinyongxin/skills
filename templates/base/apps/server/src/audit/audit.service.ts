@@ -10,7 +10,6 @@ export interface AuditRecordInput {
   action: string;
   resource: string;
   resourceId?: string | null;
-  tenantId?: string | null;
   actorUserId?: string | null;
   /** 登录失败时记录尝试的邮箱等标识 */
   actorLabel?: string | null;
@@ -57,7 +56,6 @@ export class AuditService {
       await this.prisma.auditLog.createMany({
         data: [
           {
-            tenantId: input.tenantId ?? null,
             actorUserId: input.actorUserId ?? null,
             actorLabel: input.actorLabel ?? null,
             action: input.action,

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IconBan, IconCheck, IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import {
   ActionIcon,
@@ -8,6 +8,7 @@ import {
   Button,
   Group,
   Modal,
+  MultiSelect,
   PasswordInput,
   Select,
   Stack,
@@ -16,12 +17,15 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
+  rolesControllerOptions,
   usersControllerCreate,
   usersControllerList,
   usersControllerRemove,
   usersControllerUpdate,
+  type RoleOptionDto,
   type UserResponseDto,
 } from "@starter/api/generated";
+import { PERMISSIONS } from "@starter/shared";
 import {
   DataTableBatchBar,
   DataTableCardList,
@@ -41,7 +45,7 @@ import {
   type DataTableLabels,
   type QueryContext,
 } from "@/components/DataTable";
-import { useMe } from "@/lib/me";
+import { usePermissions } from "@/lib/permissions";
 
 type UserStatus = "active" | "disabled";
 
@@ -51,7 +55,7 @@ type UserRow = {
   email: string;
   displayName: string;
   status: UserStatus;
-  tenantCount: number;
+  roles: RoleOptionDto[];
   createdAt: string;
 };
 
@@ -60,6 +64,7 @@ type UserForm = {
   displayName: string;
   password: string;
   status: UserStatus;
+  roleCodes: string[];
 };
 
 const STATUS_OPTIONS = [
@@ -73,7 +78,7 @@ const toRow = (user: UserResponseDto): UserRow => ({
   email: user.email ?? "-",
   displayName: user.displayName ?? "",
   status: user.status as UserStatus,
-  tenantCount: user.tenantCount,
+  roles: user.roles,
   createdAt: new Date(user.createdAt).toLocaleString(),
 });
 
@@ -85,10 +90,10 @@ const labels: DataTableLabels = {
   applyFilters: "应用筛选",
   cancelFilters: "取消",
   clearFilter: (label) => `清除${label}筛选`,
-  emptyTitle: "暂无用户",
-  emptyDescription: "创建第一个用户后即可在此管理",
-  create: "新建用户",
-  confirmDelete: (n) => `确定删除选中的 ${n} 个用户？会同时移除其租户成员关系。`,
+  emptyTitle: "暂无成员",
+  emptyDescription: "添加第一个成员后即可在此管理",
+  create: "添加成员",
+  confirmDelete: (n) => `确定删除选中的 ${n} 个成员？删除后其账号与角色会一并移除。`,
   confirmEnable: (n) => `确定启用选中的 ${n} 个用户？`,
   confirmDisable: (n) => `确定禁用选中的 ${n} 个用户？禁用后无法登录。`,
 };
@@ -107,12 +112,13 @@ const emptyForm: UserForm = {
   displayName: "",
   password: "",
   status: "active",
+  roleCodes: ["member"],
 };
 
-/** 用户管理：服务端模式，搜索/筛选/分页走后端 */
+/** 成员管理：服务端模式，搜索/筛选/分页走后端 */
 export const UsersContent = () => {
-  const { me } = useMe();
-  const canWrite = me?.platformAdminLevel === "super";
+  const { can } = usePermissions();
+  const canWrite = can(PERMISSIONS.userWrite);
   const apiRef = useRef<DataTableApi<UserRow> | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -120,6 +126,13 @@ export const UsersContent = () => {
   const [editing, setEditing] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [roleOptions, setRoleOptions] = useState<RoleOptionDto[]>([]);
+
+  useEffect(() => {
+    void rolesControllerOptions().then((res) => {
+      if (res.data) setRoleOptions(res.data);
+    });
+  }, []);
 
   const openCreate = () => {
     setForm(emptyForm);
@@ -133,6 +146,7 @@ export const UsersContent = () => {
       displayName: row.displayName,
       password: "",
       status: row.status,
+      roleCodes: row.roles.map((role) => role.code),
     });
     setEditing(row);
     setCreating(false);
@@ -153,6 +167,7 @@ export const UsersContent = () => {
             email: form.email,
             ...(form.displayName ? { displayName: form.displayName } : {}),
             password: form.password,
+            roleCodes: form.roleCodes,
           },
         });
         if (res.error || !res.data) {
@@ -167,6 +182,7 @@ export const UsersContent = () => {
             email: form.email,
             displayName: form.displayName,
             status: form.status,
+            roleCodes: form.roleCodes,
             ...(form.password ? { password: form.password } : {}),
           },
         });
@@ -230,7 +246,24 @@ export const UsersContent = () => {
         </Badge>
       ),
     },
-    { key: "tenantCount", title: "租户数", width: 90 },
+    {
+      key: "roles",
+      title: "角色",
+      width: 160,
+      render: (row) => (
+        <Group gap={4} wrap="nowrap">
+          {row.roles.length === 0 ? (
+            <Text size="sm" c="dimmed">—</Text>
+          ) : (
+            row.roles.map((role) => (
+              <Badge key={role.id} variant="light" color="blue">
+                {role.name}
+              </Badge>
+            ))
+          )}
+        </Group>
+      ),
+    },
     { key: "createdAt", title: "创建时间", width: 170 },
     {
       key: "key",
@@ -375,7 +408,7 @@ export const UsersContent = () => {
       <Modal
         opened={creating || Boolean(editing)}
         onClose={closeModal}
-        title={creating ? "新建用户" : "编辑用户"}
+        title={creating ? "添加成员" : "编辑成员"}
       >
         <Stack gap="md">
           <TextInput
@@ -397,6 +430,16 @@ export const UsersContent = () => {
             autoComplete="new-password"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.currentTarget.value })}
+          />
+          <MultiSelect
+            label="角色"
+            data={roleOptions.map((role) => ({
+              value: role.code,
+              label: role.name,
+            }))}
+            value={form.roleCodes}
+            onChange={(values) => setForm({ ...form, roleCodes: values })}
+            searchable
           />
           {editing && (
             <Select

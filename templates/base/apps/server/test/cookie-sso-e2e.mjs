@@ -20,11 +20,8 @@ for (let i = 0; i < 5; i++) {
 
 const BASE = process.env.API_BASE ?? "http://localhost:47100/starter/api";
 const ORIGIN = new URL(BASE).origin;
-const EMAIL = process.env.SEED_TENANT_ADMIN_EMAIL ?? "tenantadmin@example.com";
-const PASSWORD =
-  process.env.SEED_TENANT_ADMIN_PASSWORD ??
-  process.env.SEED_USER_PASSWORD ??
-  "seed_pwd_2026";
+const EMAIL = process.env.SEED_USER_EMAIL ?? "admin@example.com";
+const PASSWORD = process.env.SEED_USER_PASSWORD ?? "seed_pwd_2026";
 const RETURN_TO = "http://localhost:47174/";
 
 let failed = 0;

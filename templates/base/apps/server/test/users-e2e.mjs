@@ -94,8 +94,15 @@ check("新用户可登录", userSign.status === 201, `HTTP ${userSign.status}`);
 const userToken = userSign.json?.accessToken;
 
 if (userToken) {
-  const forbidden = await request("GET", "/users", undefined, userToken);
-  check("非平台管理员访问 403", forbidden.status === 403, `HTTP ${forbidden.status}`);
+  const allowed = await request("GET", "/users", undefined, userToken);
+  check("普通成员可看成员列表 200", allowed.status === 200, `HTTP ${allowed.status}`);
+  const forbidden = await request(
+    "POST",
+    "/users",
+    { email: `forbidden-${Date.now()}@example.com`, password: "forbidden_pwd_2026" },
+    userToken,
+  );
+  check("普通成员创建成员 403", forbidden.status === 403, `HTTP ${forbidden.status}`);
 }
 
 if (userId) {
@@ -114,7 +121,7 @@ if (userId) {
   const detail = await request("GET", `/users/${userId}`, undefined, token);
   check("用户详情 200", detail.status === 200, `HTTP ${detail.status}`);
   check("详情不含密码哈希", !detail.text.includes("passwordHash"));
-  check("租户数 0", detail.json?.tenantCount === 0, `tenantCount=${detail.json?.tenantCount}`);
+  check("详情包含角色", Array.isArray(detail.json?.roles), JSON.stringify(detail.json?.roles));
 
   if (adminId) {
     const selfDelete = await request("DELETE", `/users/${adminId}`, undefined, token);

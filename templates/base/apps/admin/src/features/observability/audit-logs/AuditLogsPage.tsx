@@ -1,15 +1,16 @@
 import { PageShell } from "@/components/PageShell";
-import { PlatformAdminGate } from "@/components/Permission";
+import { PermissionGate } from "@/components/Permission";
+import { PERMISSIONS } from "@starter/shared";
 import { AuditLogsContent } from "./AuditLogsContent";
 
-/** 审计日志 页：页面壳（PageShell）+ 可复用内容（AuditLogsContent） */
+/** 审计日志：页面壳 + 权限门禁 */
 export const AuditLogsPage = () => (
   <PageShell
     title="审计日志"
     description="关键写操作与登录事件（PostgreSQL，append-only）"
   >
-    <PlatformAdminGate>
+    <PermissionGate permission={PERMISSIONS.auditRead}>
       <AuditLogsContent />
-    </PlatformAdminGate>
+    </PermissionGate>
   </PageShell>
 );

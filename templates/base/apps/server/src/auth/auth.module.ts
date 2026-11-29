@@ -7,10 +7,10 @@ import {
 import { AuthorizationModule } from "@nestjs/authorization";
 import { JwtAuth } from "./providers/jwt-auth.provider";
 import { SessionAuth } from "./providers/session-auth.provider";
+import { PermissionsGuard } from "./guards/permissions.guard";
 import { AuthUsersRepository } from "./repositories/auth-users.repository";
 import { PrismaSessionStore } from "./sessions/prisma-session.store";
 import { PrismaRefreshTokenStore } from "./tokens/prisma-refresh-token.store";
-import { TenantMembershipGuard } from "./guards/tenant-membership.guard";
 import { AuthController } from "./auth.controller";
 import { AuthPagesController } from "./pages/auth-pages.controller";
 import { AuthPagesService } from "./pages/auth-pages.service";
@@ -79,11 +79,11 @@ import { LoginThrottleService } from "./login-throttle.service";
     PrismaRefreshTokenStore,
     JwtAuth,
     SessionAuth,
-    TenantMembershipGuard,
+    PermissionsGuard,
     CredentialsService,
     AuthPagesService,
     LoginThrottleService,
   ],
-  exports: [AuthUsersRepository, TenantMembershipGuard, CredentialsService],
+  exports: [AuthUsersRepository, PermissionsGuard, CredentialsService],
 })
 export class AuthModule {}

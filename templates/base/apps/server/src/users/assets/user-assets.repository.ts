@@ -9,7 +9,7 @@ export class UserAssetsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   find(userId: string, kind: UserAssetKind): Promise<UserAsset | null> {
-    return this.prisma.scoped.userAsset.findUnique({
+    return this.prisma.userAsset.findUnique({
       where: { userId_kind: { userId, kind } },
     });
   }
@@ -19,7 +19,7 @@ export class UserAssetsRepository {
     kind: UserAssetKind,
     data: { storageKey: string; mimeType: string; size: number },
   ): Promise<UserAsset> {
-    return this.prisma.scoped.userAsset.upsert({
+    return this.prisma.userAsset.upsert({
       where: { userId_kind: { userId, kind } },
       create: { userId, kind, ...data },
       update: data,
@@ -27,6 +27,6 @@ export class UserAssetsRepository {
   }
 
   async remove(userId: string, kind: UserAssetKind): Promise<void> {
-    await this.prisma.scoped.userAsset.deleteMany({ where: { userId, kind } });
+    await this.prisma.userAsset.deleteMany({ where: { userId, kind } });
   }
 }

@@ -22,54 +22,38 @@ export const LOG_LEVELS = [
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 /**
- * 默认租户 id（seed 固定值）。
- * 系统只有多租户模型；单租户部署 = 只 seed 一个默认租户，
- * 前端在 config.ts 里 `getTenantId: () => DEFAULT_TENANT_ID` 即可。
- */
-export const DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001";
-
-/** 拼出带租户前缀的业务路径：/t/:tenantId/... */
-export const tenantPath = (tenantId: string, path: string): string =>
-  `/t/${tenantId}${path.startsWith("/") ? path : `/${path}`}`;
-
-/**
  * 业务路由表。新增接口先在这里加常量，再由 controller 和 api 层引用，
  * 避免前后端各写一份字符串。
  *
  * 注意：`health` 是运维探活，不属于业务接口。
+ * 单租户部署：所有业务路由都是部署级的，没有 /t/:tenantId 前缀。
  */
 export const API_ROUTES = {
   health: "/health",
   auth: "/auth",
   authSignIn: "/sign-in",
-  me: "/me",
-  meTenants: "/tenants",
-  meSessions: "/sessions",
-  mePassword: "/password",
   /** 刷新令牌：换新 access token / 退出登录 */
   authRefresh: "/refresh",
   authSignOut: "/sign-out",
   /** 浏览器 SSO：服务端渲染登录页与退出入口 */
   authLogin: "/login",
   authLogout: "/logout",
-  users: "/users",
-  tenants: "/tenants",
-  permissions: "/permissions",
-  tenant: "/t/:tenantId",
-  tenantMembership: "/membership",
-  tenantMembers: "/members",
-  tenantRoles: "/roles",
-  tenantRoleOptions: "/options",
-  tenantPermissions: "/permissions",
-  tenantFiles: "/files",
+  me: "/me",
+  meSessions: "/sessions",
+  mePassword: "/password",
   /** 当前用户头像 / 个人背景（/me/assets/:kind） */
   meAssets: "/assets",
   /** 签名读取用户图片（公开路由，必须带签名参数） */
   assets: "/assets",
-  /** 平台日志查询（Loki），平台管理员专用 */
+  users: "/users",
+  roles: "/roles",
+  roleOptions: "/options",
+  permissions: "/permissions",
+  files: "/files",
+  /** 平台日志查询（Loki），需要 log:read */
   logs: "/logs",
   logsStats: "/logs/stats",
-  /** 审计日志（PostgreSQL，append-only） */
+  /** 审计日志（PostgreSQL，append-only），需要 audit:read */
   auditLogs: "/audit-logs",
   /** 本地开发导航页（仅开发环境注册，生产 404） */
   dev: "/dev",
@@ -91,8 +75,6 @@ export type RoleCode = (typeof ROLES)[keyof typeof ROLES];
 
 /** 权限点 code（与后端 seed 一致） */
 export const PERMISSIONS = {
-  tenantRead: "tenant:read",
-  tenantWrite: "tenant:write",
   userRead: "user:read",
   userWrite: "user:write",
   roleRead: "role:read",
@@ -103,7 +85,8 @@ export const PERMISSIONS = {
   knowledgeWrite: "knowledge:write",
   replayRead: "replay:read",
   replayWrite: "replay:write",
-  billingManage: "billing:manage",
+  auditRead: "audit:read",
+  logRead: "log:read",
 } as const;
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 

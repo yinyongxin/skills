@@ -1,14 +1,17 @@
 # stores
 
-Zustand stores：只放客户端状态，不放服务端数据。
+## 职责
 
-| 文件 | 作用 | 持久化 |
+管理端**客户端状态**（Zustand）：只放 UI 开关与本地偏好，不放服务端数据。
+
+## 文件索引
+
+| 文件 | 状态 | 持久化 key |
 | --- | --- | --- |
-| `tenant-store.ts` | 当前选中的租户 ID | `starter.admin.tenantId` |
-| `layout-store.ts` | 导航布局模式 `nested / double / header-mega-menu` | `starter.admin.layoutMode` |
+| `layout-store.ts` | 导航布局模式 | `starter.admin.layoutMode` |
 
-## 边界
+## 约束
 
-- 租户列表、成员、角色、文件、权限等来自接口的数据用 TanStack Query，不要复制进 store
-- store 只保存 UI 选择、布局、开关等前端自己产生的状态
-- 需要刷新服务端数据时，在 action 里调用 `queryClient.invalidateQueries()`，不要把数据写回 store
+- 服务端数据（用户、角色、文件、租户等）统一用 TanStack Query，不要复制进 store
+- 当前登录用户来自 `/me`，不要在前端存 token / 角色副本
+- 新增 store 先确认它不是服务端状态；需要持久化时显式写 key

@@ -48,29 +48,19 @@ export class FilesService {
       config.getOrThrow<number>("files.maxSizeMb") * 1024 * 1024;
   }
 
-  async list(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    query: QueryFilesDto,
-  ): Promise<FileListResponseDto> {
-    const { rows, total, page, pageSize } = await this.files.list(
-      tx,
-      tenantId,
-      query,
-    );
+  async list(query: QueryFilesDto): Promise<FileListResponseDto> {
+    const { rows, total, page, pageSize } = await this.files.list(query);
     return { items: rows.map((row) => this.toDto(row)), total, page, pageSize };
   }
 
   async upload(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
     uploadedById: string,
     file: UploadFile | undefined,
   ): Promise<FileResponseDto> {
     const now = new Date();
     const stored = await this.uploads.put(file, {
       keyPrefix: [
-        tenantId,
+        "files",
         String(now.getUTCFullYear()),
         String(now.getUTCMonth() + 1).padStart(2, "0"),
       ].join("/"),
@@ -82,8 +72,7 @@ export class FilesService {
     });
 
     try {
-      const row = await this.files.create(tx, {
-        tenantId,
+      const row = await this.files.create({
         originalName: (file?.originalname ?? "").slice(0, 255),
         storageKey: stored.storageKey,
         mimeType: stored.mimeType,
@@ -99,12 +88,12 @@ export class FilesService {
     }
   }
 
-  async content(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    id: string,
-  ): Promise<{ fileName: string; mimeType: string; buffer: Buffer }> {
-    const row = await this.files.findById(tx, tenantId, id);
+  async content(id: string): Promise<{
+    fileName: string;
+    mimeType: string;
+    buffer: Buffer;
+  }> {
+    const row = await this.files.findById(id);
     if (!row) throw new NotFoundException("文件不存在");
 
     try {
@@ -118,15 +107,11 @@ export class FilesService {
     }
   }
 
-  async remove(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    id: string,
-  ): Promise<void> {
-    const row = await this.files.findById(tx, tenantId, id);
+  async remove(id: string): Promise<void> {
+    const row = await this.files.findById(id);
     if (!row) throw new NotFoundException("文件不存在");
 
-    await this.files.remove(tx, tenantId, id);
+    await this.files.remove(id);
     await this.uploads.remove(row.storageKey, "文件");
   }
 

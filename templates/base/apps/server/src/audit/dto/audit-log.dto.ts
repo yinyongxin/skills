@@ -5,18 +5,15 @@ export class AuditLogDto {
   id!: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })
-  tenantId!: string | null;
-
-  @ApiPropertyOptional({ type: String, nullable: true })
   actorUserId!: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: "admin@example.com" })
   actorLabel!: string | null;
 
-  @ApiProperty({ example: "tenant.create" })
+  @ApiProperty({ example: "user.create" })
   action!: string;
 
-  @ApiProperty({ example: "tenant" })
+  @ApiProperty({ example: "user" })
   resource!: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })

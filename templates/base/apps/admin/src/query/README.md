@@ -1,15 +1,19 @@
 # query
 
-TanStack Query 基础设施：只放 QueryClient 配置与 Query Key，不放业务 hook。
+## 职责
+
+管理端 TanStack Query 基础设施：QueryClient 与 Query Key。
+
+## 文件索引
 
 | 文件 | 作用 |
 | --- | --- |
-| `client.ts` | `queryClient`：staleTime / gcTime / retry / 窗口聚焦策略 |
-| `keys.ts` | `queryKeys`：统一 Query Key；租户数据必须带 `tenantId` |
+| `client.ts` | QueryClient 实例与默认重试策略 |
+| `keys.ts` | 统一 Query Key（me / users / roles / permissions / files） |
 
-## 边界
+## 约束
 
-- 服务端数据（`/me`、租户列表、权限、列表/详情）用 Query
-- 客户端状态（当前租户、布局、Modal）放 `src/stores`，不要塞进 Query
-- 新页面先加 key，再写 `useQuery` / `useMutation`；租户数据 key 必须包含 `tenantId`
-- 登录/退出会 `queryClient.clear()`；需要跨页面刷新时用 `invalidateQueries`
+- 新页面先加 key，再写 `useQuery` / `useMutation`
+- 单租户部署不需要按 tenantId 分片；不要重新引入租户前缀
+- 登录 / 退出时清理 Query 缓存（见 `lib/api-client.ts` 与登录跳转）
+- Query 只存服务端状态；表单、弹窗、选中项用组件状态或 Zustand

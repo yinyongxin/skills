@@ -24,7 +24,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
-    const row = await this.prisma.scoped.refreshToken.findUnique({
+    const row = await this.prisma.refreshToken.findUnique({
       where: { id },
     });
     return row ? this.toRecord(row) : undefined;
@@ -32,7 +32,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
 
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     // 族先落库；token 插入失败最多留下一个空族，由过期清理回收
-    await this.prisma.scoped.refreshTokenFamily.upsert({
+    await this.prisma.refreshTokenFamily.upsert({
       where: { id: record.familyId },
       create: {
         id: record.familyId,
@@ -42,7 +42,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
       update: { expiresAt: record.familyExpiresAt },
     });
 
-    await this.prisma.scoped.refreshToken.create({
+    await this.prisma.refreshToken.create({
       data: {
         id: record.id,
         familyId: record.familyId,
@@ -56,13 +56,13 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
     });
 
     // 顺手清理过期族（级联删除 token），避免表无限增长
-    await this.prisma.scoped.refreshTokenFamily.deleteMany({
+    await this.prisma.refreshTokenFamily.deleteMany({
       where: { expiresAt: { lt: new Date() } },
     });
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
-    const result = await this.prisma.scoped.refreshToken.updateMany({
+    const result = await this.prisma.refreshToken.updateMany({
       where: { id, usedAt: null },
       data: { usedAt: at },
     });
@@ -70,14 +70,14 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.prisma.scoped.refreshTokenFamily.updateMany({
+    await this.prisma.refreshTokenFamily.updateMany({
       where: { id: familyId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   }
 
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
-    const row = await this.prisma.scoped.refreshTokenFamily.findUnique({
+    const row = await this.prisma.refreshTokenFamily.findUnique({
       where: { id: familyId },
       select: { revokedAt: true },
     });
@@ -86,7 +86,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    await this.prisma.scoped.refreshTokenFamily.updateMany({
+    await this.prisma.refreshTokenFamily.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });

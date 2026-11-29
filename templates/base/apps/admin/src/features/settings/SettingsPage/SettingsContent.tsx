@@ -121,8 +121,11 @@ export const SettingsContent = () => {
         <Stack gap="md">
           <Group justify="space-between">
             <Title order={4}>个人资料</Title>
-            <Badge variant="light" color={me.isPlatformAdmin ? "blue" : "gray"}>
-              {me.isPlatformAdmin ? "平台管理员" : "普通成员"}
+            <Badge
+              variant="light"
+              color={me.roles.includes("admin") ? "blue" : "gray"}
+            >
+              {me.roles.includes("admin") ? "管理员" : "成员"}
             </Badge>
           </Group>
 

@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 
-/** 当前登录用户的全局信息（不含租户上下文） */
+/** 当前登录用户的全局信息（单租户部署） */
 export class MeResponseDto {
   @ApiProperty({ format: "uuid" })
   id!: string;
@@ -11,15 +11,14 @@ export class MeResponseDto {
   @ApiProperty({ type: String, nullable: true, example: "示例管理员" })
   displayName!: string | null;
 
-  @ApiProperty({ description: "是否为平台管理员（super / ops）" })
-  isPlatformAdmin!: boolean;
+  @ApiProperty({ type: [String], description: "角色 code" })
+  roles!: string[];
 
   @ApiProperty({
-    enum: ["super", "ops"],
-    nullable: true,
-    description: "平台管理员级别；非平台管理员为 null",
+    type: [String],
+    description: "权限点并集；admin 为 [\"*\"]",
   })
-  platformAdminLevel!: "super" | "ops" | null;
+  permissions!: string[];
 
   @ApiProperty({
     type: String,

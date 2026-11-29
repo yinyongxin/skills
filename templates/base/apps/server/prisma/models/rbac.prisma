@@ -1,9 +1,7 @@
-/// 角色（租户内）。isSystem=true 为内置角色，不可删除。
+/// 角色（全局）。isSystem=true 为内置角色，不可删除。
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
-  tenantId    String   @db.Uuid
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  code        String
+  code        String   @unique
   name        String
   description String?
   isSystem    Boolean  @default(false)
@@ -13,8 +11,6 @@ model Role {
   users       UserRole[]
   permissions RolePermission[]
 
-  @@unique([tenantId, code])
-  @@index([tenantId])
   @@map("roles")
 }
 

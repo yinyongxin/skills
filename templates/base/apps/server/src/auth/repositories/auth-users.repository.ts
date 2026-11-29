@@ -14,7 +14,7 @@ export class AuthUsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string): Promise<User | null> {
-    return this.prisma.scoped.user.findFirst({
+    return this.prisma.user.findFirst({
       where: { id, status: "active" },
       select: {
         id: true,
@@ -26,7 +26,7 @@ export class AuthUsersRepository {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    return this.prisma.scoped.user.findFirst({
+    return this.prisma.user.findFirst({
       where: { email, status: "active" },
       select: {
         id: true,
@@ -41,7 +41,7 @@ export class AuthUsersRepository {
   async findCredentials(
     email: string,
   ): Promise<{ user: User; passwordHash: string | null } | null> {
-    const row = await this.prisma.scoped.user.findFirst({
+    const row = await this.prisma.user.findFirst({
       where: { email, status: "active" },
       select: {
         id: true,

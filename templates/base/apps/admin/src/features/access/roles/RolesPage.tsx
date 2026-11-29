@@ -1,10 +1,9 @@
 import { PageShell } from "@/components/PageShell";
 import { RolesContent } from "./RolesContent";
 
-/** 角色管理 页：页面壳（PageShell）+ 可复用内容（RolesContent）。 */
+/** 角色管理：页面壳 + 可复用内容 */
 export const RolesPage = () => (
-  <PageShell title="角色管理" description="管理租户角色与权限点">
+  <PageShell title="角色管理" description="管理部署角色与权限点">
     <RolesContent />
   </PageShell>
 );
-

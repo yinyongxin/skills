@@ -43,7 +43,6 @@ type AuditRow = {
   resource: string;
   result: "success" | "failure";
   actor: string;
-  tenantId: string;
   traceId: string;
   raw: AuditLogDto;
 };
@@ -55,14 +54,13 @@ const toRow = (item: AuditLogDto): AuditRow => ({
   resource: item.resource,
   result: item.result,
   actor: item.actorLabel ?? item.actorUserId ?? "-",
-  tenantId: item.tenantId ?? "",
   traceId: item.traceId ?? "",
   raw: item,
 });
 
 const labels: DataTableLabels = {
   ...dataTableLabels,
-  searchPlaceholder: "搜索动作 / 资源 / 摘要 / 操作者，如 tenant、auth.sign_in",
+  searchPlaceholder: "搜索动作 / 资源 / 摘要 / 操作者，如 user、auth.sign_in",
   search: "搜索",
   moreFilters: "更多筛选",
   applyFilters: "应用筛选",
@@ -113,21 +111,6 @@ export const AuditLogsContent = () => {
       ),
     },
     { key: "actor", title: "操作者", width: 200 },
-    {
-      key: "tenantId",
-      title: "租户",
-      width: 130,
-      render: (row) =>
-        row.tenantId ? (
-          <Tooltip label={row.tenantId}>
-            <Code>{row.tenantId.slice(0, 8)}</Code>
-          </Tooltip>
-        ) : (
-          <Text size="xs" c="dimmed">
-            平台
-          </Text>
-        ),
-    },
     {
       key: "traceId",
       title: "traceId",
@@ -259,10 +242,10 @@ const AuditDetailDrawer = ({ row, onClose }: AuditDetailDrawerProps) => {
               {item.actorUserId ? ` · ${item.actorUserId}` : ""}
             </Text>
             <Text size="xs" c="dimmed">
-              租户 / 资源
+              资源
             </Text>
             <Text size="sm">
-              {item.tenantId ?? "平台级"} · {item.resource}
+              {item.resource}
               {item.resourceId ? ` · ${item.resourceId}` : ""}
             </Text>
             <Text size="xs" c="dimmed">
