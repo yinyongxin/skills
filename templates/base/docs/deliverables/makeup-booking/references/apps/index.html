@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>移动端 App 设计参考 · 15 个 Dribbble Shot</title>
+<style>
+  :root {
+    --paper: #f7f4ee;
+    --ink: #16130f;
+    --muted: #7c7469;
+    --line: #ddd5c7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 40px 90px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 26px 0 20px; border-bottom: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  }
+  header.top strong { color: var(--ink); font-weight: 600; }
+
+  .hero { padding: 60px 0 40px; display: grid; grid-template-columns: 1.3fr .7fr; gap: 56px; align-items: end; }
+  .hero h1 {
+    margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+    font-weight: 500; font-size: clamp(34px, 4.4vw, 58px); line-height: 1.12; letter-spacing: -.02em;
+  }
+  .hero h1 em { font-style: italic; color: #a8492c; }
+  .hero p { margin: 18px 0 0; font-size: 14.5px; line-height: 1.85; color: #453e35; max-width: 40em; }
+  .hero .meta { font-size: 12px; line-height: 2; color: var(--muted); border-left: 2px solid var(--ink); padding-left: 18px; }
+  .hero .meta b { color: var(--ink); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 6px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); align-items: center;
+  }
+  .toolbar span { margin-right: 6px; }
+  .toolbar a { text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.5); }
+  .toolbar a:hover { border-color: var(--ink); color: var(--ink); }
+
+  .group { padding-top: 52px; }
+  .group-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 26px; }
+  .group-head .idx { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); }
+  .group-head h2 { margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 25px; }
+  .group-head p { margin: 0 0 0 auto; font-size: 12.5px; color: var(--muted); text-align: right; max-width: 48%; line-height: 1.7; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 24px; }
+  .card { text-decoration: none; display: flex; flex-direction: column; }
+  .thumb { position: relative; overflow: hidden; border-radius: 8px; background: #e9e3d8; border: 1px solid rgba(0,0,0,.06); box-shadow: 0 18px 34px -28px rgba(40,28,18,.5); }
+  .thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .4s ease; }
+  .card:hover .thumb img { transform: scale(1.02); }
+  .badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: #16130f; color: #f7f4ee; font-size: 10px; letter-spacing: .12em; padding: 4px 9px; border-radius: 999px; }
+  .body { padding: 14px 2px 0; }
+  .body h3 { margin: 0; font-size: 15px; }
+  .body h3 span { display: block; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .by { margin: 8px 0 0; font-size: 11px; color: #97907f; letter-spacing: .02em; }
+  .tags { margin: 9px 0 8px; font-size: 11px; color: #8b8377; }
+  .note { margin: 0; font-size: 12.5px; line-height: 1.75; color: #4b443a; }
+  .note b { color: var(--ink); font-weight: 600; }
+
+  .recipe { margin-top: 70px; background: #16130f; color: #f3ebdd; border-radius: 8px; padding: 40px; }
+  .recipe h2 { margin: 0 0 10px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 28px; }
+  .recipe > p { margin: 0 0 26px; font-size: 13.5px; line-height: 1.85; color: #cdc2b0; max-width: 52em; }
+  .recipe-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+  .recipe-grid div { border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; }
+  .recipe-grid b { display: block; font-size: 11px; letter-spacing: .14em; color: #a89c89; margin-bottom: 8px; }
+  .recipe-grid span { font-size: 13.5px; line-height: 1.7; }
+
+  .sources { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 38px; }
+  .sources h2 { margin: 0 0 8px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-weight: 500; font-size: 25px; }
+  .sources > p { margin: 0 0 24px; font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .slist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .slist a { display: flex; justify-content: space-between; gap: 16px; text-decoration: none; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .slist a:hover strong { text-decoration: underline; }
+  .slist span { color: var(--muted); font-size: 12px; text-align: right; }
+
+  footer { margin-top: 44px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+
+  @media (max-width: 1080px) { .grid { grid-template-columns: repeat(2, 1fr); } .recipe-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 20px 64px; }
+    .hero { grid-template-columns: 1fr; gap: 24px; padding: 40px 0 24px; }
+    .group-head { flex-wrap: wrap; gap: 6px 12px; }
+    .group-head p { margin-left: 0; max-width: 100%; text-align: left; }
+    .recipe { padding: 26px; }
+    .recipe-grid { grid-template-columns: repeat(2, 1fr); }
+    .slist { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 460px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <strong>Mobile App References · Dribbble</strong>
+    <span>15 shots · 2026.11</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>这次只看<br><em>手机 App</em>。</h1>
+      <p>
+        15 个 Dribbble 的移动端概念稿，全部是美业 / 化妆 / 预约 / 电商。
+        没有网站截图，也不用管它能不能上线——只看视觉、组件和信息层级。
+        点卡片进原贴，能看到作者和更多同系列页面。
+      </p>
+    </div>
+    <div class="meta">
+      <b>怎么用：</b>先选一种"气质"，再选几个组件。
+      <br><b>★：</b>我认为最值得直接参考的 5 个。
+      <br><b>注意：</b>概念稿常有假数据，借版式，不照抄业务。
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <span>跳到：</span>
+    <a href="#editorial">01 高级编辑</a>
+    <a href="#dark">02 暗色冷调</a>
+    <a href="#soft">03 柔和实用</a>
+    <a href="#bold">04 大胆年轻</a>
+    <a href="#flow">05 流程组件</a>
+    <a href="#recipe">组合建议</a>
+  </div>
+
+  <!-- 01 -->
+  <section class="group" id="editorial">
+    <div class="group-head">
+      <span class="idx">01</span>
+      <h2>高级编辑</h2>
+      <p>棕色、奶油、衬线大字。第一眼像工作室画册，不像下单工具。适合客单高、以作品说话的个人化妆师。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://dribbble.com/shots/27877966-LumiBook-Beauty-Booking-App-UX-UI-Case-Study" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★ 最推荐</span><img src="shots/lumibook.jpg" alt="LumiBook 美业预约 App"></div>
+        <div class="body">
+          <h3>LumiBook <span>Beauty Booking App · UX/UI Case Study</span></h3>
+          <p class="by">Tetiana Kozhushko</p>
+          <p class="tags">棕调 · 衬线斜体 · 拱形</p>
+          <p class="note"><b>借：</b>品牌名直接做成主视觉；App 内用奶油底 + 黑色胶囊 CTA；服务项只留「图 + 名称 + 时长 + 价格」。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27816141--Blush-Discover-Beauty-Your-Way" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★</span><img src="shots/blushe.jpg" alt="Blushé 美妆电商 App"></div>
+        <div class="body">
+          <h3>Blushé <span>Discover Beauty, Your Way</span></h3>
+          <p class="by">NICKELFOX</p>
+          <p class="tags">玫瑰粉 · 衬线标题 · 电商</p>
+          <p class="note"><b>借：</b>米白底 + 玫瑰重点色，粉而不腻；分类用圆形图标；商品卡只放三行信息。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/26978299-VIVA-Beauty-booking-platform-UX-UI-design" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/viva.jpg" alt="VIVA 美业预约 App"></div>
+        <div class="body">
+          <h3>VIVA <span>Beauty Booking Platform</span></h3>
+          <p class="by">Toan Le Design</p>
+          <p class="tags">白底 · 玫红 · 皮革道具</p>
+          <p class="note"><b>借：</b>用真实场景照片（皮革、工作室）当背景，比纯色背景更有"店"的感觉；玫红只做点缀。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27496331-Book-Beauty-Booking-Platform-UI-UX-Case-Study" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/book-beauty.jpg" alt="Book Beauty 预约平台"></div>
+        <div class="body">
+          <h3>Book Beauty <span>Booking Platform Case Study</span></h3>
+          <p class="by">Shanuka Dulshan</p>
+          <p class="tags">奶油橙 · 超大黑字 · 斜置</p>
+          <p class="note"><b>借：</b>把「Beauty Booking」当海报标题，服务列表放第二屏；斜置手机是作品集展示手法，落地时不用。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="group" id="dark">
+    <div class="group-head">
+      <span class="idx">02</span>
+      <h2>暗色冷调</h2>
+      <p>深灰、炭黑、一个荧光色。适合时尚、写真、夜间场景，也最容易显得"不土"。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://dribbble.com/shots/27746570-Nail-Studio-Dark-Mode-Beauty-Booking-App-Concept" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★</span><img src="shots/nail-dark.jpg" alt="Nail Studio 暗色预约 App"></div>
+        <div class="body">
+          <h3>Nail Studio <span>Dark Mode Booking Concept</span></h3>
+          <p class="by">Alex Rivera</p>
+          <p class="tags">深灰紫 · 玻璃卡 · 定金</p>
+          <p class="note"><b>借：</b>定金卡直接把「Pay 48.99 / 50% deposit」写清楚，减少支付前犹豫；暗色底 + 一张亮紫卡。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27737016-StyleHub-Salon-Spa-Beauty-Booking-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/stylehub.jpg" alt="StyleHub 美业预约 App"></div>
+        <div class="body">
+          <h3>StyleHub <span>Salon, Spa &amp; Beauty Booking</span></h3>
+          <p class="by">Velora Studio</p>
+          <p class="tags">炭黑 · 青色高亮 · 图片卡</p>
+          <p class="note"><b>借：</b>深色底 + 一个高亮色（青），其余全部灰阶；搜索、筛选、服务卡在同一屏完成。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="group" id="soft">
+    <div class="group-head">
+      <span class="idx">03</span>
+      <h2>柔和实用</h2>
+      <p>暖色、圆角、清楚的状态。适合婚礼跟妆、日常妆，客户不想被"酷"到，只想放心。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://dribbble.com/shots/27469819-Beauty-Booking-Mobile-App-Salon-Makeup-Artist-Appointment" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★</span><img src="shots/beauty-booking-mobile.jpg" alt="Beauty Booking 化妆师预约 App"></div>
+        <div class="body">
+          <h3>Beauty Booking <span>Salon &amp; Makeup Artist Appointment</span></h3>
+          <p class="by">Mohammad Ali</p>
+          <p class="tags">全息渐变 · 玻璃拟态 · 化妆师卡</p>
+          <p class="note"><b>借：</b>化妆师本人卡片放真人头像、评分和「Booking Now」；胶囊筛选条比下拉菜单更适合手机。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/24130355-Kept-Beauty-Booking-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/kept.jpg" alt="Kept 美业预约 App"></div>
+        <div class="body">
+          <h3>Kept <span>Beauty Booking App</span></h3>
+          <p class="by">Sara Serra</p>
+          <p class="tags">橙 + 白 · 通知卡 · 服务图标</p>
+          <p class="note"><b>借：</b>首页第一张卡就是「下一次预约」，时间、地点、改约入口都在里面；服务用线性图标。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27232517-Luxury-Pastel-Skincare-App-UI-for-Beauty-Routine" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/pastel-skincare.jpg" alt="Pastel 护肤 App"></div>
+        <div class="body">
+          <h3>Luxury Pastel <span>Skincare Routine App</span></h3>
+          <p class="by">Farhan Ahmed Jibon</p>
+          <p class="tags">粉紫渐变 · 圆角 · 步骤卡</p>
+          <p class="note"><b>借：</b>把「服务流程」做成 step 卡（咨询 → 试妆 → 当天 → 完成），比纯文字说明更好懂。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="group" id="bold">
+    <div class="group-head">
+      <span class="idx">04</span>
+      <h2>大胆年轻</h2>
+      <p>高饱和、粗字、几何色块。适合创意妆、Y2K、写真，客户要的是"这个化妆师很敢"。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://dribbble.com/shots/27053539-Dorie-Beauty-booking-application" target="_blank" rel="noreferrer">
+        <div class="thumb"><span class="badge">★</span><img src="shots/dorie.jpg" alt="Dorie 美业预约 App"></div>
+        <div class="body">
+          <h3>Dorie <span>Beauty Booking Application</span></h3>
+          <p class="by">Tetyana Shmatko</p>
+          <p class="tags">橙色几何 · 超粗字 · 时间网格</p>
+          <p class="note"><b>借：</b>选时间用整块色卡表示占用（黄/紫/绿），一眼看出空档；橙色只做品牌记忆点。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/26647517-Glow-AI-Makeup-Try-On-Face-Scan-App-Fun-Gen-Z-UI" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/glow-face.jpg" alt="Glow 彩妆 App"></div>
+        <div class="body">
+          <h3>Glow <span>AI Makeup Try-On · Gen Z UI</span></h3>
+          <p class="by">Mahima Mahajan</p>
+          <p class="tags">荧光粉 · 紫 · 插画</p>
+          <p class="note"><b>借：</b>荧光粉 + 手绘人物插画，年轻但不廉价；白色圆角卡把高饱和压住。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27480321-Beauty-Artist-Finder-Booking-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/artist-finder.jpg" alt="Beauty Artist Finder App"></div>
+        <div class="body">
+          <h3>Artist Finder <span>Beauty Artist Booking</span></h3>
+          <p class="by">Mohammad Ali</p>
+          <p class="tags">青紫渐变 · 横向卡 · 评分</p>
+          <p class="note"><b>借：</b>「选化妆师」横向卡片：照片、名字、评分、可约时间；单化妆师也能改成「选服务」。 </p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27654204-Beauty-Salon-Booking-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/salon-booking.jpg" alt="Beauty Salon Booking App"></div>
+        <div class="body">
+          <h3>Salon Booking <span>Calendar &amp; Artist List</span></h3>
+          <p class="by">Ehan Malik</p>
+          <p class="tags">粉紫 · 日历 · 时段</p>
+          <p class="note"><b>借：</b>日历 + 时段 + 人员三合一；选中的日期用实心圆，未选留白，状态很清楚。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="group" id="flow">
+    <div class="group-head">
+      <span class="idx">05</span>
+      <h2>流程组件</h2>
+      <p>不负责"气质"，负责把选时间、选服务、看订单做顺手。可以直接拆组件用。</p>
+    </div>
+    <div class="grid">
+
+      <a class="card" href="https://dribbble.com/shots/26944519-Appointment-app-Calendar" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/appointment-calendar.jpg" alt="Appointment Calendar"></div>
+        <div class="body">
+          <h3>Appointment Calendar <span>日程与时段设计</span></h3>
+          <p class="by">Nur Asyrof Muhammad · Shaka Studio</p>
+          <p class="tags">奶油底 · 橙绿蓝状态 · 日历</p>
+          <p class="note"><b>借：</b>状态色只出现在时间块，不染整页；同一屏里放日期、时段、下一场，减少跳转。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27017600-Ecommerce-Beauty-Product-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/beauty-products.jpg" alt="Beauty Product App"></div>
+        <div class="body">
+          <h3>Beauty Products <span>Ecommerce Product App</span></h3>
+          <p class="by">Tajrin Nahar</p>
+          <p class="tags">白底 · 蓝色主图 · 商品卡</p>
+          <p class="note"><b>借：</b>服务列表照这个层级：大图 → 名称 → 一句卖点 → 价格；别把六个信息塞进一张卡。</p>
+        </div>
+      </a>
+
+      <a class="card" href="https://dribbble.com/shots/27685053-Beauty-Skincare-Shopping-Mobile-App" target="_blank" rel="noreferrer">
+        <div class="thumb"><img src="shots/beauty-shopping.jpg" alt="Beauty Shopping App"></div>
+        <div class="body">
+          <h3>Beauty Shopping <span>Skincare Commerce App</span></h3>
+          <p class="by">Nixtio</p>
+          <p class="tags">米色 · 大图 · 商品详情</p>
+          <p class="note"><b>借：</b>服务详情页的结构：整屏图 → 名称与时长 → 一句说明 → 底部固定价格和「预约」。</p>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <section class="recipe" id="recipe">
+    <h2>如果要我组合，会是这样</h2>
+    <p>不用整站照搬一个 Shot。每个环节选一个最合适的，拼成一套自己的。</p>
+    <div class="recipe-grid">
+      <div><b>品牌 / 首页</b><span>LumiBook 的棕调 + 衬线大字，建立"贵"</span></div>
+      <div><b>服务 / 作品</b><span>Blushé 的玫瑰粉 + 米白，柔和不甜</span></div>
+      <div><b>选档期</b><span>Dorie 的色块时间网格，一眼看空档</span></div>
+      <div><b>付定金</b><span>Nail Studio 的定金卡，金额和比例写死</span></div>
+      <div><b>订单 / 我的</b><span>Kept 的"下一次预约"卡 + 线性图标</span></div>
+    </div>
+  </section>
+
+  <section class="sources">
+    <h2>继续挖的关键词</h2>
+    <p>Dribbble 的搜索是按标题和标签匹配的，换关键词比翻页有效。这些是我这次用过的入口。</p>
+    <div class="slist">
+      <a href="https://dribbble.com/search/makeup-app" target="_blank" rel="noreferrer"><strong>dribbble.com/search/makeup-app</strong><span>彩妆 App，偏试妆/电商</span></a>
+      <a href="https://dribbble.com/search/beauty-booking" target="_blank" rel="noreferrer"><strong>dribbble.com/search/beauty-booking</strong><span>最接近本项目的一组</span></a>
+      <a href="https://dribbble.com/search/salon-app" target="_blank" rel="noreferrer"><strong>dribbble.com/search/salon-app</strong><span>沙龙预约，日历组件多</span></a>
+      <a href="https://dribbble.com/search/beauty-app" target="_blank" rel="noreferrer"><strong>dribbble.com/search/beauty-app</strong><span>综合美业，量大</span></a>
+      <a href="https://dribbble.com/search/skincare-app" target="_blank" rel="noreferrer"><strong>dribbble.com/search/skincare-app</strong><span>偏护肤流程与 AI 检测</span></a>
+      <a href="https://dribbble.com/tags/beauty" target="_blank" rel="noreferrer"><strong>dribbble.com/tags/beauty</strong><span>按标签看长期更新</span></a>
+      <a href="https://mobbin.com/" target="_blank" rel="noreferrer"><strong>Mobbin</strong><span>真实上线 App 的截图，看完整流程</span></a>
+      <a href="https://www.behance.net/search/projects?search=beauty%20app" target="_blank" rel="noreferrer"><strong>Behance · Beauty App</strong><span>完整项目更多，含动效</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <span>化妆师预约小程序 · 移动端参考</span>
+    <span>选 2–3 个，我合成一版 6 页高保真</span>
+  </footer>
+
+</div>
+</body>
+</html>
