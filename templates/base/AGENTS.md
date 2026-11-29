@@ -17,7 +17,7 @@
 - **平台写操作按级别**：`ops` 平台管理员只读；创建/修改/删除租户、用户、权限点等敏感写接口必须加 `@RequirePlatformAdminLevel("super")`，管理端同步按 `platformAdminLevel` 隐藏写按钮。
 - **初始化账号**：seed 严格分离——平台超管 `SEED_USER_*` 不加入任何租户，默认租户管理员是独立账号 `SEED_TENANT_ADMIN_*`；不要再把平台超管写成租户成员。
 - **管理端前端权限**：按钮 / 操作项显隐用 `<Can permission="user:write">`，租户页面级门禁用 `<PermissionGate>`，平台页面用 `<PlatformAdminGate>`；导航菜单统一由 `src/lib/navigation.ts` 的 `NAV_TREE` + `useNavigation()` 过滤（平台专属 `platformOnly`、租户菜单 `permission`），三种布局只渲染同一棵树；前端只做展示收口，后端仍必须用 `@RequirePermission` / `PlatformAdminGuard` 拦截。
-- **管理端状态边界**：服务端数据用 TanStack Query（`query-keys.ts`，租户数据必须带 `tenantId`），客户端状态用 Zustand（`lib/stores/`，当前租户 / 布局 / UI 开关）；不要把接口数据同时存进 Zustand，也不要把 Query 当表单/UI 状态。
+- **管理端状态边界**：服务端数据用 TanStack Query（`src/query/keys.ts`，租户数据必须带 `tenantId`），客户端状态用 Zustand（`src/stores/`，当前租户 / 布局 / UI 开关）；不要把接口数据同时存进 Zustand，也不要把 Query 当表单/UI 状态。
 - **全站 API 限流**：`RateLimitGuard` 通过 `APP_GUARD` 默认开启（Redis，IP + Controller.method，默认 120 次/分钟）；健康检查/探针用 `@SkipRateLimit()`；高成本或敏感接口用 `@RateLimit({ limit, windowSeconds })` 覆盖；反向代理部署配置 `TRUST_PROXY`。
 - **审计日志**：关键写操作（登录、租户/角色/成员/权限点变更）在 controller 加 `@Audit({ action, resource })`；表 `audit_logs` 为 append-only（RLS 禁止改删），查询走 `/starter/api/audit-logs`，管理端 `/observability/audit-logs`。规范见 `apps/server/src/audit/README.md`。
 - **链路追踪**：`apps/server/src/tracing.ts` 初始化 OTel → Tempo（`OTEL_ENABLED=true` 时生效）；入站 server span 由 `TraceMiddleware` 创建（NodeAdapter 下 HTTP 插桩的 context 传不进 middleware），不要重复建 span，也不要改响应头 traceId 来源。

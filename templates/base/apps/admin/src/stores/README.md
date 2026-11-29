@@ -1,4 +1,4 @@
-# lib/stores
+# stores
 
 Zustand stores：只放客户端状态，不放服务端数据。
 

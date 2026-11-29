@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { meControllerGet, type MeResponseDto } from "@starter/api/generated";
 import { authStore } from "./auth";
 import { getApiErrorMessage } from "./api-error";
-import { queryKeys } from "./query-keys";
+import { queryKeys } from "../query/keys";
 
 type MeState = {
   me: MeResponseDto | null;

@@ -13,8 +13,8 @@ import {
   type TenantSummaryDto,
 } from "@starter/api/generated";
 import { getApiErrorMessage } from "./api-error";
-import { queryKeys } from "./query-keys";
-import { useTenantStore } from "./stores/tenant-store";
+import { queryKeys } from "../query/keys";
+import { useTenantStore } from "../stores/tenant-store";
 import { TenantPermissionsProvider } from "./permissions";
 
 type TenantState = {

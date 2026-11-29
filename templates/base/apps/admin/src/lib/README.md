@@ -2,7 +2,7 @@
 
 ## 职责
 
-放与业务无关的全局工具：认证存储、API 客户端配置、服务端状态缓存、客户端状态 store。
+放与业务无关的全局工具：认证存储、API 客户端配置、Provider 封装等；Query 与 Zustand 分别在 `src/query`、`src/stores`。
 
 ## 文件索引
 
@@ -11,12 +11,9 @@
 | `auth.ts` | token / 邮箱的本地存储与登录态判断 |
 | `api-client.ts` | 配置 OpenAPI 生成客户端：baseUrl、Bearer 注入、401 跳登录 |
 | `api-error.ts` | 从生成客户端错误体提取可展示的 message（string / string[]） |
-| `query-client.ts` | TanStack QueryClient 默认策略（staleTime / retry / gc） |
-| `query-keys.ts` | Query Key 统一入口；租户数据必须带 `tenantId` |
 | `me.tsx` | `MeProvider` / `useMe()`：用 Query 加载 `/me`，提供平台管理员标记 |
 | `permissions.tsx` | `TenantPermissionsProvider` / `usePermissions()`：用 Query 加载指定租户 membership 与权限并集 |
 | `tenant.tsx` | `TenantProvider` / `useTenant()`：租户列表用 Query，当前选中的 tenantId 用 Zustand |
-| `stores/` | Zustand 客户端状态：当前租户、导航布局 |
 | `navigation.ts` | `NAV_TREE` / `useNavigation()`：管理端导航唯一数据源与权限过滤（平台专属 / 租户权限点） |
 
 ## 注意事项

@@ -11,7 +11,7 @@ import {
   type MembershipDto,
 } from "@starter/api/generated";
 import { getApiErrorMessage } from "./api-error";
-import { queryKeys } from "./query-keys";
+import { queryKeys } from "../query/keys";
 
 type TenantPermissionsState = {
   tenantId: string;

@@ -13,7 +13,7 @@ import { useState, type FormEvent } from "react";
 import { authControllerSignIn } from "@starter/api/generated";
 import { authStore } from "@/lib/auth";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { queryClient } from "@/lib/query-client";
+import { queryClient } from "@/query/client";
 
 export const LoginContent = () => {
   const navigate = useNavigate();

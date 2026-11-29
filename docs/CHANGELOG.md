@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **管理端接入 TanStack Query + Zustand**：`/me`、租户列表、租户权限迁移到 Query（统一 `query-keys`，租户数据带 `tenantId`）；当前租户与导航布局迁移到 Zustand 并持久化；登录/退出清理 Query 缓存；修复租户列表 loading 阶段把持久化租户误清为默认租户的问题
+- **管理端接入 TanStack Query + Zustand**：`src/query`（client / keys）与 `src/stores`（租户、布局）独立分层；`/me`、租户列表、租户权限迁移到 Query（租户数据带 `tenantId`）；当前租户与导航布局迁移到 Zustand 并持久化；登录/退出清理 Query 缓存；修复租户列表 loading 阶段把持久化租户误清为默认租户的问题
 - **初始化账号严格分离**：`db:seed` 只把 `admin@example.com` 创建为平台超管，不再加入默认租户；默认租户管理员改为独立账号 `tenantadmin@example.com`；邮箱/显示名/密码支持 `SEED_USER_*` / `SEED_TENANT_ADMIN_*`；测试脚本与文档同步
 - **修复租户切换面板显示不更新**：用户面板租户切换从嵌套 Select 改为 Mantine 二级菜单，避免 Select Portal 与外层 Menu outside-click 冲突；切换后面板与全局租户同步
 - **修复平台管理员查看租户成员页污染全局租户**：`TenantProvider.setTenantId` 只接受当前用户真实所属的租户；平台超管从租户列表进入成员页时，不再把该租户写入全局上下文，菜单不会凭空出现成员/角色/文件

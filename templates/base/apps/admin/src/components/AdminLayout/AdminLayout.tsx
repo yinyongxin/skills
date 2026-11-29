@@ -5,7 +5,7 @@ import { HeaderMegaMenu } from "@/components/header/HeaderMegaMenu";
 import { DoubleNavbar } from "@/components/navbar/DoubleNavbar";
 import { NavbarNested } from "@/components/navbar/NavbarNested";
 import { MeProvider } from "@/lib/me";
-import { useLayoutStore } from "@/lib/stores/layout-store";
+import { useLayoutStore } from "@/stores/layout-store";
 import { GlobalTenantPermissions, TenantProvider } from "@/lib/tenant";
 
 export const AdminLayout = () => {
