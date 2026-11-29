@@ -2,7 +2,7 @@
 
 > 记录来源、筛选口径和已收录内容，避免下次重复挖。
 
-## 2026-11-30 · Dribbble
+## 2026-11-30 · Dribbble + Behance
 
 **工具**：ego-browser 打开搜索页，滚动 2 屏，抓 `a[href*="/shots/"]` 的标题与缩略图；选中后逐页取 `og:image` 存本地。
 
@@ -23,26 +23,43 @@
 
 只保留标题同时命中「美业词」+「app/mobile/ios」的 Shot。
 
+**Behance 关键词**
+
+`beauty app` `makeup app` `beauty booking app` `salon booking app` `makeup artist app`
+
+只留带有手机界面的完整项目，去掉 logo、品牌手册、纯网页。
+
 ## 已收录
 
-### 第一批 15
+### 第一批 16
 
 LumiBook · Blushé · VIVA · Book Beauty
 Nail Studio · StyleHub
 Beauty Booking · Kept · Luxury Pastel
 Dorie · Glow · Artist Finder · Salon Booking
-Appointment Calendar · Beauty Products
+Appointment Calendar · Beauty Products · Beauty Shopping
 
 ### 第二批 8
 
 Client & Schedule（化妆师管理端）· Luna Nail Studio · Book a Calm Hour · Skin Tones
 Bento Spa · Soft UI（青柠）· Glow（米色衬线）· Lurred（预约成功页）
 
+### 第三批 6（Behance）
+
+Bridal Makeup Artist · Makeup Match · Blushora · BeautiLink · Beauty Nest · Makeup Artist Appointment
+
+合计 30 个，参考板 `index.html`。
+
 排查后未收录：`BeautyBlendr`、`Hair Salon Booking`、`Vassa` 等，版式和已有卡片重复。
+
+## 真实产品
+
+- Fresha（Mobbin，295 屏）：https://mobbin.com/apps/fresha-ios-c5638da9-f119-4c98-adc0-f5b1b2d65f88/ec0ed3aa-49bc-4c21-bec8-22d78b7cae50/screens
+- Booksy（Mobbin，223 屏）：https://mobbin.com/apps/booksy-ios-7fa050fb-52fd-4764-93e3-0162533ec143/e36f3a8b-4690-40ae-9d23-8b2ec67674df/screens
+- 只看流程：选服务 → 选时间 → 确认 → 支付 → 成功页，两家的信息层级可以直接对照。
 
 ## 下次可挖
 
-- Behance：`beauty app` / `makeup artist app`，完整项目多、带动效
 - Mobbin：真实上线 App，能看完整流程（需登录）
 - Pinterest：`makeup artist app ui`，找实拍风格板
 - 小红书：搜「化妆师 预约 小程序」，看国内真实在用的界面
