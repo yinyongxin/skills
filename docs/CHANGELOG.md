@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **生产文件存储持久化**：`docker-compose.prod.yml` 将 `/app/storage/files` 挂到 `starter-prod-files` 卷，重建容器不丢上传文件；同步生产 env 示例与 files README
 - **导航权限规则**：`NavNode.permission` 收紧为共享包的 `PermissionCode`，并新增 `permissions.all` / `permissions.any` 表达多权限语义；菜单只能引用已定义权限点，写错 code 直接 typecheck 失败
 - **文件分类规范**：管理端固定 `routes / features / components / query / stores / lib`，服务端按模块 + `dto / repositories / guards / decorators / interceptors` 分层；新增文件先选类别，没有合适目录先建目录 + README，禁止堆在 `src` 根、`lib` 或 `utils`
 - **管理端接入 TanStack Query + Zustand**：`src/query`（client / keys）与 `src/stores`（租户、布局）独立分层；`/me`、租户列表、租户权限迁移到 Query（租户数据带 `tenantId`）；当前租户与导航布局迁移到 Zustand 并持久化；登录/退出清理 Query 缓存；修复租户列表 loading 阶段把持久化租户误清为默认租户的问题

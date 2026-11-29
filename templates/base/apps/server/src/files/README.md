@@ -33,6 +33,18 @@
 - 单文件上限由 `FILES_MAX_SIZE_MB` 控制（默认 20），目录由 `FILES_DIR` 控制
 - 上传元数据失败时会回收刚写入的内容；删除时存储清理失败只记 warn，不阻塞接口
 
+## 存储位置
+
+| 环境 | 内容路径 | 元数据 |
+| --- | --- | --- |
+| 本地开发 | `apps/server/storage/files`（`FILES_DIR=./storage/files`，相对 server 进程 cwd） | PostgreSQL `files` 表 |
+| 生产容器 | `/app/storage/files`，挂载 Docker 卷 `starter-prod-files` | PostgreSQL `files` 表 |
+
+- 磁盘上的对象 key 形如 `tenantId/年/月/uuid`，不包含原始文件名
+- 原始文件名、MIME、大小、SHA-256、上传人存在 `files` 表
+- 下载必须走鉴权接口 `/t/:tenantId/files/:id/content`，没有公开静态文件 URL
+- 换 S3 / OSS 时实现新的 `FileStorage` 并替换 `files.module.ts` 的 provider，数据库与接口不变
+
 ## 同步要求
 
 - 新增 MIME 类型：同步 `files.service.ts` 的 `ALLOWED_MIME_TYPES` 与管理端上传 `accept`

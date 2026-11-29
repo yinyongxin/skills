@@ -60,9 +60,18 @@ services:
       LOG_FILE: ""
       OTEL_ENABLED: "false"
       SEED_ON_START: ${SEED_ON_START:-false}
+      SEED_USER_EMAIL: ${SEED_USER_EMAIL:-admin@example.com}
+      SEED_USER_DISPLAY_NAME: ${SEED_USER_DISPLAY_NAME:-系统管理员}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+      SEED_TENANT_ADMIN_EMAIL: ${SEED_TENANT_ADMIN_EMAIL:-tenantadmin@example.com}
+      SEED_TENANT_ADMIN_DISPLAY_NAME: ${SEED_TENANT_ADMIN_DISPLAY_NAME:-租户管理员}
+      SEED_TENANT_ADMIN_PASSWORD: ${SEED_TENANT_ADMIN_PASSWORD:-}
+      FILES_DIR: /app/storage/files
+      FILES_MAX_SIZE_MB: ${FILES_MAX_SIZE_MB:-20}
     ports:
       - "${SERVER_PORT:-47100}:47100"
+    volumes:
+      - files-data:/app/storage/files
     depends_on:
       postgres:
         condition: service_healthy
@@ -135,6 +144,8 @@ volumes:
     name: starter-prod-postgres-data
   redis-data:
     name: starter-prod-redis-data
+  files-data:
+    name: starter-prod-files
 
 networks:
   starter-net:

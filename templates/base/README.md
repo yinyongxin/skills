@@ -115,6 +115,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 
 - server 多阶段镜像：生产依赖 + 非 root（`app`）+ `HEALTHCHECK`
 - 容器启动时自动执行 `prisma migrate deploy`；`SEED_ON_START=true` 时执行幂等 seed
+- 上传文件存 Docker 卷 `starter-prod-files`（容器内 `/app/storage/files`），重建容器不丢；备份时需包含该卷
 - PostgreSQL / Redis 不暴露宿主端口，只暴露 `SERVER_PORT`
 - `app_rw` 密码在 `docker/init-db.sql` 中固定，生产必须同步修改 SQL 与 compose 的 `DATABASE_URL`
 - admin / client：nginx 静态镜像，内置 `/<app>/api` 反代到 server

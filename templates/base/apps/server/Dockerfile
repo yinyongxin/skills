@@ -51,6 +51,7 @@ COPY --from=build /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY docker/server-entrypoint.sh /usr/local/bin/server-entrypoint.sh
 RUN chmod +x /usr/local/bin/server-entrypoint.sh \
  && addgroup -S app && adduser -S app -G app \
+ && mkdir -p /app/storage/files \
  && chown -R app:app /app
 
 USER app
